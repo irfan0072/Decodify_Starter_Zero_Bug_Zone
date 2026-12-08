@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
-import { TEX } from '@/core/textures';
+import { resolveTheme } from '@/config/theme';
+import { TEX, themeTiles, type ThemeTileKeys } from '@/core/textures';
+import { CipherBlocks } from '@/systems/CipherBlocks';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
@@ -30,10 +32,13 @@ export class LevelManager {
 
   readonly solids: Phaser.Physics.Arcade.StaticGroup;
   readonly oneways: Phaser.Physics.Arcade.StaticGroup;
+  /** Phase-switching blocks (tile kinds `cipherA` / `cipherB`). */
+  readonly cipher: CipherBlocks;
 
   goal?: Goal;
 
   private solidGrid = new Set<string>();
+  private cipherImages = new Map<string, Phaser.GameObjects.Image>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -48,12 +53,17 @@ export class LevelManager {
 
     this.solids = scene.physics.add.staticGroup();
     this.oneways = scene.physics.add.staticGroup();
+    this.cipher = new CipherBlocks(scene);
   }
 
-  build(): void {
+  /**
+   * @param skip Return true for a spawn index that must not be created
+   *             (pickups already collected before the active checkpoint).
+   */
+  build(skip: (uid: number) => boolean = () => false): void {
     this.buildTiles();
     this.buildBodies();
-    this.spawnObjects();
+    this.spawnObjects(skip);
 
     this.scene.physics.world.setBounds(0, 0, this.widthPx, this.heightPx);
   }
@@ -78,6 +88,7 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const tiles: ThemeTileKeys = themeTiles(this.scene, resolveTheme(this.def.theme));
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -90,13 +101,11 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
-              .setDepth(DEPTH.tiles);
+            this.scene.add.image(px, py, exposedTop ? tiles.top : tiles.fill).setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add.image(px, py, tiles.oneway).setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
@@ -104,6 +113,13 @@ export class LevelManager {
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;
+          case 'cipherA':
+          case 'cipherB': {
+            const texture = kind === 'cipherA' ? TEX.cipherA : TEX.cipherB;
+            const image = this.scene.add.image(px, py, texture).setDepth(DEPTH.tiles + 1);
+            this.cipherImages.set(`${x},${y}`, image);
+            break;
+          }
         }
       }
     }
@@ -117,6 +133,8 @@ export class LevelManager {
     for (let y = 0; y < this.heightTiles; y++) {
       this.buildRunsInRow(y, 'solid', false);
       this.buildRunsInRow(y, 'oneway', true);
+      this.buildCipherRuns(y, 'cipherA');
+      this.buildCipherRuns(y, 'cipherB');
     }
   }
 
@@ -152,19 +170,50 @@ export class LevelManager {
     }
   }
 
-  private spawnObjects(): void {
-    for (const spec of this.def.objects ?? []) {
+  private buildCipherRuns(y: number, kind: 'cipherA' | 'cipherB'): void {
+    let runStart = -1;
+    for (let x = 0; x <= this.widthTiles; x++) {
+      const matches = x < this.widthTiles && this.kindAt(x, y) === kind;
+      if (matches && runStart < 0) runStart = x;
+      if (matches || runStart < 0) continue;
+
+      const count = x - runStart;
+      const width = count * this.tileSize;
+      const images: Phaser.GameObjects.Image[] = [];
+      for (let i = runStart; i < x; i++) {
+        const image = this.cipherImages.get(`${i},${y}`);
+        if (image) images.push(image);
+      }
+      this.cipher.addRun(
+        kind === 'cipherA' ? 'A' : 'B',
+        runStart * this.tileSize + width / 2,
+        y * this.tileSize + this.tileSize / 2,
+        width,
+        this.tileSize,
+        images,
+      );
+      runStart = -1;
+    }
+  }
+
+  private spawnObjects(skip: (uid: number) => boolean): void {
+    (this.def.objects ?? []).forEach((spec, uid) => {
+      if (skip(uid)) return;
+      // `uid` is the object's index in the level JSON: a stable identity that
+      // survives scene restarts (used for checkpoints and collected pickups).
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
         y: tileCenter(spec.y, this.tileSize),
+        uid,
       };
 
       const object = createEntity(this.scene, world);
-      if (!object) continue;
+      if (!object) return;
+      object.setData('uid', uid);
       this.spawned.push(object);
 
-      if (spec.type === 'goal') this.goal = object as Goal;
-    }
+      if (spec.type === 'goal' && !this.goal) this.goal = object as Goal;
+    });
   }
 }

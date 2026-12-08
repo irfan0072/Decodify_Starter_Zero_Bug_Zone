@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
-import { GAME, SCENES } from '@/config/game';
+import { GAME, SCENES, UI } from '@/config/game';
+import { profile } from '@/systems/progression';
+import { ghosts } from '@/systems/GhostRecorder';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
+import { sfx } from '@/core/sfx';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
@@ -74,6 +77,7 @@ export class PreloadScene extends Phaser.Scene {
 
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
+  private leaving = false;
   private footer!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -81,69 +85,109 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
+    sfx.startMusic('calm');
+    const theme = resolveTheme('grid');
     createBackground(this, theme, GAME.WIDTH);
 
     const centerX = GAME.WIDTH / 2;
+    this.resetArmed = false;
+    this.leaving = false;
 
-    this.add
-      .text(centerX, 150, 'DECODIFY', {
-        fontFamily: GAME.FONT,
-        fontSize: '72px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 10,
-      })
+    // Glitch logo: a white title with red and cyan ghosts that jitter.
+    const logoStyle = {
+      fontFamily: GAME.FONT,
+      fontSize: '84px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+    };
+    const ghostA = this.add
+      .text(centerX, 140, 'DECODIFY', { ...logoStyle, color: UI.magenta })
       .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
+      .setAlpha(0.75)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    const ghostB = this.add
+      .text(centerX, 140, 'DECODIFY', { ...logoStyle, color: UI.cyan })
+      .setOrigin(0.5)
+      .setAlpha(0.75)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    const logo = this.add
+      .text(centerX, 140, 'DECODIFY', logoStyle)
+      .setOrigin(0.5)
+      .setShadow(0, 0, UI.cyan, 18, false, true);
+
+    this.time.addEvent({
+      delay: 70,
+      loop: true,
+      callback: () => {
+        const glitch = Math.random() < 0.12;
+        const spread = glitch ? 7 : 2;
+        ghostA.setPosition(centerX - spread + Math.random() * 2, 140 + (glitch ? 2 : 0));
+        ghostB.setPosition(centerX + spread - Math.random() * 2, 140 - (glitch ? 2 : 0));
+        logo.setX(glitch ? centerX + (Math.random() < 0.5 ? -3 : 3) : centerX);
+      },
+    });
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+      .text(centerX, 206, 'S I G N A L   L O S T', {
+        fontFamily: GAME.MONO,
+        fontSize: '18px',
+        color: UI.cyan,
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    this.add
+      .text(centerX, 234, 'The network is corrupted. Decode it, one sector at a time.', {
+        fontFamily: GAME.FONT,
+        fontSize: '15px',
+        color: UI.dim,
+      })
+      .setOrigin(0.5);
+
+    const hero = this.add.sprite(centerX, 312, PLAYER_SPEC.texture, 0).setScale(3);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
+      y: 298,
       duration: 420,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
-
     this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
-        fontFamily: GAME.FONT,
-        fontSize: '24px',
-        color: '#ffd166',
+      .text(centerX, 362, 'GLYPH  ·  decoder unit', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: UI.dim,
       })
-      .setOrigin(0.5)
-      .setShadow(0, 3, '#00000066', 6);
+      .setOrigin(0.5);
+
+    const prompt = this.add
+      .text(centerX, 408, '▶  PRESS ENTER OR TAP TO BOOT', {
+        fontFamily: GAME.MONO,
+        fontSize: '20px',
+        color: UI.amber,
+      })
+      .setOrigin(0.5);
+    this.tweens.add({ targets: prompt, alpha: 0.35, duration: 620, yoyo: true, repeat: -1 });
 
     this.add
       .text(
         centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        452,
+        'A/D ← →  move     SPACE  jump     SHIFT/X  dash     ESC  pause     M  mute',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
-          color: '#dbe7ff',
+          color: UI.text,
         },
       )
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 26, FOOTER, {
         fontFamily: GAME.MONO,
         fontSize: '12px',
-        color: '#c9d6e8',
+        color: UI.dim,
       })
       .setOrigin(0.5);
 
@@ -151,25 +195,45 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+    this.input.keyboard?.on('keydown-O', () => this.overlay(SCENES.SETTINGS));
+    this.input.keyboard?.on('keydown-B', () => this.overlay(SCENES.ARCHIVE));
+  }
+
+  /** Settings / archive open on top of the title and resume it on close. */
+  private overlay(key: string): void {
+    if (this.leaving) return;
+    sfx.play('confirm');
+    this.scene.launch(key, { returnTo: SCENES.TITLE });
+    this.scene.pause();
   }
 
   private play(): void {
-    this.scene.start(SCENES.LEVEL_SELECT);
+    if (this.leaving) return;
+    this.leaving = true;
+    sfx.play('confirm');
+    this.cameras.main.fadeOut(160, 7, 10, 28);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.start(SCENES.LEVEL_SELECT);
+    });
   }
 
   private resetProgress(): void {
     if (!this.resetArmed) {
       this.resetArmed = true;
-      this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
+      this.footer.setText('Press R again to erase saved progress').setColor(UI.danger);
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(FOOTER).setColor(UI.dim);
       });
       return;
     }
 
     save.reset();
+    profile.reset();
+    ghosts.clear();
     this.resetArmed = false;
-    this.footer.setText('Progress erased.').setColor('#b7f0c8');
+    this.footer.setText('Progress erased.').setColor(UI.lime);
   }
 }
+
+const FOOTER = 'O settings · assist   ·   B archive   ·   R resets saved progress';

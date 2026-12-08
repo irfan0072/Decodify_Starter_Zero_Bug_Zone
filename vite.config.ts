@@ -30,6 +30,17 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'es2022',
       assetsInlineLimit: 0,
+      // Phaser is ~1.2 MB and never changes between our releases: ship it as
+      // its own chunk so browsers keep it cached when only game code changes.
+      chunkSizeWarningLimit: 1600,
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/phaser')) return 'phaser';
+            return undefined;
+          },
+        },
+      },
     },
   };
 });

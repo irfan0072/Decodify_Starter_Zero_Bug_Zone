@@ -1,6 +1,8 @@
 import { basename, join, relative, resolve } from 'node:path';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { lintLevel } from '../src/utils/levelLint';
 import { validateLevel } from '../src/utils/validateLevel';
+import type { LevelDef } from '../src/types';
 
 /**
  * Level validator.
@@ -50,6 +52,12 @@ for (const file of files) {
   }
 
   const { errors, warnings } = validateLevel(raw, label);
+  // Format first; only a well-formed level can be checked for playability.
+  if (errors.length === 0) {
+    const lint = lintLevel(raw as LevelDef, label);
+    errors.push(...lint.errors);
+    warnings.push(...lint.warnings);
+  }
   errorCount += errors.length;
   warningCount += warnings.length;
 

@@ -10,13 +10,15 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...DASH_KEYS]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
-  private touch = { left: false, right: false, jump: false };
+  private dashQueued = false;
+  private touch = { left: false, right: false, jump: false, dash: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -26,24 +28,26 @@ class InputManager {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    // No preventDefault here: Phaser ignores key events that are already
+    // default-prevented, which silently broke arrow keys and Space in every
+    // menu. Page scrolling is blocked by Phaser's own key capture (main.ts).
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
     }
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       this.held.delete(event.code);
     }
   };
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.dash = false;
   };
 
   get left(): boolean {
@@ -73,15 +77,24 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per dash press. */
+  consumeDash(): boolean {
+    if (!this.dashQueued) return false;
+    this.dashQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'dash', down: boolean): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
+    if (action === 'dash' && down) this.dashQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.dashQueued = false;
   }
 
   destroy(): void {

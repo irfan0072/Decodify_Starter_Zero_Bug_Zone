@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { sfx } from '@/core/sfx';
 import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
@@ -38,6 +39,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  private wasOnGround = true;
+  /** Vertical speed going into the last physics step, for landing detection. */
+  private lastVy = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -67,6 +71,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
+    if (onGround && !this.wasOnGround && this.lastVy > 260) this.onLand(this.lastVy);
+    this.wasOnGround = onGround;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -96,6 +102,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.onJump();
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
@@ -120,6 +127,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+
+    this.lastVy = this.body.velocity.y;
+  }
+
+  /**
+   * Called after every grounded jump. Subclasses add juice; call super.
+   * Emits `'jump'` on the sprite so scene systems (Cipher Blocks) can react.
+   */
+  protected onJump(): void {
+    sfx.play('jump');
+    this.emit('jump');
+  }
+
+  /**
+   * Refill a dash/air ability from a pickup. The base hero has none, so the
+   * pickup stays. Returns true when something was refilled.
+   */
+  refillDash(): boolean {
+    return false;
+  }
+
+  /** Called on the frame the hero touches down after a real fall. */
+  protected onLand(_impactSpeed: number): void {
+    sfx.play('land');
   }
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
@@ -139,9 +170,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /**
+   * Spring launch. Always full height: releasing jump does not cut it, so
+   * spring routes are reliable whether or not the button is held.
+   */
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    this.jumpCutDone = true;
   }
 
   /**

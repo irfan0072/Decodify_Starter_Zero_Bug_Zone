@@ -34,12 +34,13 @@
           sans-serif;
       }
 
+      /* Phaser's Scale.FIT + CENTER_BOTH sizes and centres the canvas itself
+         (via canvas margins). Flex-centring here as well would offset the
+         canvas twice and push it off-centre after a window resize. */
       #game {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
       }
 
       #game canvas {

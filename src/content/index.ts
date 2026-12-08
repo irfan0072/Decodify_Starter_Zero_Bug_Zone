@@ -1,9 +1,18 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { Secret } from '@/entities/Secret';
+import { CorruptionWave } from '@/entities/CorruptionWave';
+import { Firewall } from '@/entities/Firewall';
+import { Drone } from '@/entities/enemies/Drone';
+import { gameState } from '@/systems/GameState';
+import { waveStartX } from '@/systems/hazardLogic';
+import { DashCrystal } from '@/entities/DashCrystal';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { Boss } from '@/entities/Boss';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -21,7 +30,11 @@ import { Walker } from '@/entities/enemies/Walker';
 
 /* ------------------------------------------------------------ built-ins */
 
-registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+registerEntity('coin', (scene, spec) => {
+  const coin = new Coin(scene, spec.x, spec.y);
+  coin.uid = typeof spec.uid === 'number' ? spec.uid : undefined;
+  return coin;
+});
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
@@ -46,6 +59,68 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+function num(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+registerEntity('enemy.drone', (scene, spec) => {
+  return new Drone(scene, spec.x, spec.y, {
+    range: num(spec.range, 9),
+    cooldown: num(spec.cooldown, 1500),
+    boltSpeed: num(spec.boltSpeed, 250),
+  });
+});
+
+registerEntity('hazard.firewall', (scene, spec) => {
+  return new Firewall(scene, spec.x, spec.y, {
+    length: num(spec.length, 3),
+    dir: spec.dir === 'h' ? 'h' : 'v',
+    on: num(spec.on, 1200),
+    off: num(spec.off, 1600),
+    offset: num(spec.offset, 0),
+  });
+});
+
+registerEntity('hazard.wave', (scene, spec) => {
+  const gapPx = num(spec.gap, 10) * 32;
+  const wave = new CorruptionWave(
+    scene,
+    {
+      startX: waveStartX(spec.x, gameState.checkpoint?.x ?? null, gapPx),
+      speed: num(spec.speed, 110),
+      accel: num(spec.accel, 4),
+      maxSpeed: num(spec.maxSpeed, 170),
+      delayMs: num(spec.delay, 1800),
+    },
+    scene.level.heightPx,
+  );
+  scene.wave = wave;
+  return wave;
+});
+
+registerEntity('secret', (scene, spec) => {
+  return new Secret(scene, spec.x, spec.y, typeof spec.uid === 'number' ? spec.uid : -1);
+});
+
+registerEntity('dash.glyph', (scene, spec) => new DashCrystal(scene, spec.x, spec.y));
+
+registerEntity('boss.corruptor', (scene, spec) => {
+  const tile = 32;
+  const boss = new Boss(scene, spec.x, spec.y, {
+    arenaLeft: num(spec.arenaLeft, 0) * tile,
+    arenaRight: num(spec.arenaRight, 30) * tile,
+    floorY: num(spec.floor, 15) * tile,
+    triggerX: num(spec.trigger, 0) * tile,
+  });
+  scene.boss = boss;
+  return boss;
+});
+
+registerEntity('checkpoint', (scene, spec) => {
+  return new Checkpoint(scene, spec.x, spec.y, typeof spec.uid === 'number' ? spec.uid : -1);
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

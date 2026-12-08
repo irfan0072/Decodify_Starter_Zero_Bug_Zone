@@ -77,3 +77,37 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-3')).toBe(true);
   });
 });
+
+describe('SaveManager best times', () => {
+  function storage(): StorageLike {
+    const data = new Map<string, string>();
+    return {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    };
+  }
+
+  it('keeps the fastest time', () => {
+    const save = new SaveManager(storage());
+    save.recordBest('1-1', { coins: 1, score: 10, timeMs: 50_000 });
+    save.recordBest('1-1', { coins: 1, score: 10, timeMs: 70_000 });
+    save.recordBest('1-1', { coins: 1, score: 10, timeMs: 42_000 });
+    expect(save.bestFor('1-1')?.timeMs).toBe(42_000);
+  });
+
+  it('drops malformed best entries from an edited save', () => {
+    const store = storage();
+    store.setItem(
+      'decodify.save.v1',
+      JSON.stringify({
+        version: 1,
+        unlocked: ['1-1'],
+        best: { '1-1': { coins: 'lots', score: 3 }, '1-2': { coins: 2, score: 9, timeMs: -1 } },
+      }),
+    );
+    const save = new SaveManager(store);
+    expect(save.bestFor('1-1')).toBeUndefined();
+    expect(save.bestFor('1-2')).toEqual({ coins: 2, score: 9 });
+  });
+});

@@ -1,4 +1,5 @@
 import { SAVE_KEY } from '@/config/game';
+import { betterRank, type Rank } from '@/systems/rank';
 
 /** Minimal storage interface so the save system is testable in Node. */
 export interface StorageLike {
@@ -10,6 +11,31 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Fastest clear, ms. Absent for saves made before timing existed. */
+  timeMs?: number;
+  /** Best rank earned (S, A, B or C). */
+  rank?: Rank;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Drop malformed best entries so a hand-edited save cannot crash level select. */
+function sanitizeBest(raw: unknown): Record<string, BestEntry> {
+  const out: Record<string, BestEntry> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object') continue;
+    const entry = value as Partial<BestEntry>;
+    if (!isFiniteNumber(entry.coins) || !isFiniteNumber(entry.score)) continue;
+    out[id] = { coins: entry.coins, score: entry.score };
+    if (isFiniteNumber(entry.timeMs) && entry.timeMs > 0) out[id].timeMs = entry.timeMs;
+    if (entry.rank === 'S' || entry.rank === 'A' || entry.rank === 'B' || entry.rank === 'C') {
+      out[id].rank = entry.rank;
+    }
+  }
+  return out;
 }
 
 export interface SaveData {
@@ -68,7 +94,7 @@ export class SaveManager {
         Array.isArray(raw.unlocked) && raw.unlocked.length > 0
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
-      best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      best: sanitizeBest(raw.best),
     };
   }
 
@@ -117,10 +143,17 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
-    this.data.best[levelId] = {
+    const next: BestEntry = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    const times = [previous?.timeMs, entry.timeMs].filter(
+      (t): t is number => isFiniteNumber(t) && t > 0,
+    );
+    if (times.length > 0) next.timeMs = Math.min(...times);
+    if (entry.rank) next.rank = betterRank(previous?.rank, entry.rank);
+    else if (previous?.rank) next.rank = previous.rank;
+    this.data.best[levelId] = next;
     this.persist();
   }
 

@@ -382,3 +382,39 @@ version:
 Keep authored content as the fallback; the game must play with the gateway
 off. This is the highest-impact extension in the workshop, and projects that
 ship it have a clear judging advantage.
+
+## 10. Bosses, echoes, badges and settings
+
+These systems are built so the next sector, boss or badge costs a few lines.
+
+**A new boss.** Keep the rules in a pure class, as `src/systems/bossLogic.ts` does. A `BossBrain` returns events (`telegraph`, `strike`, `exposed`, `hit`, `phase`, `dead`) from `update(delta)`. The Phaser entity only draws them and checks contact, and it calls `scene.hurtPlayer(x, cause)` and `scene.unlockGoal()`. Register a factory in `src/content/index.ts` and place it in level JSON:
+
+```json
+{
+  "type": "boss.corruptor",
+  "x": 44,
+  "y": 4,
+  "arenaLeft": 30,
+  "arenaRight": 59,
+  "floor": 15,
+  "trigger": 32
+}
+```
+
+A level that contains a boss keeps its `goal` locked until the boss calls `unlockGoal()`. Add `"refillLives": true` to give the player full lives on entry.
+
+**A new sector.** Add a JSON file under `src/levels/world1/`, then list it in `src/levels/worlds.ts`. Optional fields:
+
+- `"story"` types a line under the intro banner;
+- `"music"` picks one of `grid`, `relay`, `vault`, `corrupt`, `core`, `boss` or `calm`;
+- `"par"` sets the time for an S rank.
+
+Echoes, badges, ranks and level select pick the new sector up automatically.
+
+**A new badge.** Add an entry to `BADGES` in `src/systems/progression.ts` and one rule in `earnedBadges()`. Mark it `skill: true` if Assist Mode should not be able to earn it. Then add a test in `tests/unit/progression.test.ts`.
+
+**A new skin.** Add an entry to `SKINS`: a tint, a trail colour and a requirement.
+
+**A new setting.** Add a field to `Settings` and `DEFAULT_SETTINGS`, then handle it in `sanitizeSettings()`. If the setting makes the game easier, include it in `isAssisted()`. Add a row in `src/scenes/SettingsScene.ts`.
+
+**Storage.** Every store (`SaveManager`, `GhostStore`, `ProfileStore`, `SettingsStore`) uses its own `localStorage` key. Each one sanitises what it reads, so a corrupt or hand-edited value falls back to defaults instead of crashing the game.

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { settings } from '@/systems/settings';
 
 /**
  * Base class for anything the player can stomp.
@@ -27,7 +28,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (this.alive) this.tick(time, delta);
+    // Assist Mode slows enemy clocks too (their movement is slowed by physics).
+    if (this.alive) this.tick(time, delta * settings.value.speed);
   }
 
   protected abstract tick(time: number, delta: number): void;

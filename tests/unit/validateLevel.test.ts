@@ -69,3 +69,27 @@ describe('validateLevel', () => {
     expect(errors.join('\n')).toContain('non-empty');
   });
 });
+
+describe('validateLevel cipher blocks', () => {
+  const base = {
+    id: 'c-1',
+    world: 1,
+    name: 'Cipher',
+    legend: { '#': 'solid', A: 'cipherA', B: 'cipherB' },
+    map: ['#####', '#.A.#', '#.B.#', '#####'],
+    objects: [{ type: 'goal', x: 3, y: 2 }],
+  };
+
+  it('accepts cipher tile kinds', () => {
+    expect(validateLevel({ ...base, playerStart: { x: 1, y: 1 } }).errors).toEqual([]);
+  });
+
+  it('rejects a spawn inside an A block (solid at level start)', () => {
+    const { errors } = validateLevel({ ...base, playerStart: { x: 2, y: 1 } });
+    expect(errors.join('\n')).toContain('inside a solid tile');
+  });
+
+  it('allows a spawn inside a B block (a ghost at level start)', () => {
+    expect(validateLevel({ ...base, playerStart: { x: 2, y: 2 } }).errors).toEqual([]);
+  });
+});

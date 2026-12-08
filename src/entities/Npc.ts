@@ -20,6 +20,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.StaticBody;
 
   readonly npcName: string;
+  /** The lines from the level file, kept when dynamic lines are added. */
+  readonly lore: string[];
   private lines: string[];
   private lineIndex = 0;
   private nextTalkAt = 0;
@@ -30,6 +32,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, options.texture ?? TEX.npc);
     this.npcName = options.name;
     this.lines = options.lines.length > 0 ? options.lines : ['...'];
+    this.lore = [...this.lines];
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);

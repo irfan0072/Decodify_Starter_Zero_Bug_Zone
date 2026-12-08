@@ -13,6 +13,8 @@ export class Coin extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   collected = false;
+  /** Spawn index from the level JSON, so a collected coin stays collected after a checkpoint respawn. */
+  uid?: number;
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, TEX.coin);

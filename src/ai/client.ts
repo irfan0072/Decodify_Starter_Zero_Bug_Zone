@@ -26,6 +26,8 @@ export interface AskOptions {
   /** Extra system instructions prepended to the prompt. */
   system?: string;
   temperature?: number;
+  /** Abort after this many ms (default 25 s). Game features use a few seconds. */
+  timeoutMs?: number;
 }
 
 interface ChatMessage {
@@ -40,6 +42,15 @@ interface ChatCompletion {
 function env(key: string): string | undefined {
   const value: unknown = import.meta.env?.[key];
   return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+/**
+ * Is an AI gateway configured at all? Only when `.env.local` sets the base
+ * URL or the key. Without it (the judges' build) the game makes no network
+ * requests: every AI feature uses its offline path straight away.
+ */
+export function aiEnabled(): boolean {
+  return env('VITE_AI_API_KEY') !== undefined || env('VITE_AI_BASE_URL') !== undefined;
 }
 
 export function aiConfig(): AiConfig {
@@ -57,7 +68,7 @@ export function aiConfig(): AiConfig {
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
   const { baseUrl, apiKey, model } = aiConfig();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
 
   const messages: ChatMessage[] = [];
   if (options.system) messages.push({ role: 'system', content: options.system });

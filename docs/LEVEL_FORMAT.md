@@ -60,18 +60,19 @@ Objects are placed in tile units and may sit on empty tiles.
 
 ## Top-level fields
 
-| Field         | Type                           | Required | Notes                                                      |
-| ------------- | ------------------------------ | -------- | ---------------------------------------------------------- |
-| `id`          | string                         | yes      | Unique. Shown on level-select cards and saved as the key.  |
-| `world`       | number                         | yes      | Groups levels in level select.                             |
-| `name`        | string                         | yes      | Display name.                                              |
-| `theme`       | `"meadow" \| "cave" \| "dusk"` | no       | Defaults to `"meadow"`. Unknown themes fall back silently. |
-| `tileSize`    | number                         | no       | Defaults to `32`. Change only if you know why.             |
-| `playerStart` | `{ x, y }`                     | yes      | Tile coordinates. Must not be inside a solid tile.         |
-| `legend`      | `{ "<char>": "<kind>" }`       | yes      | Maps map characters to tile kinds.                         |
-| `map`         | string[]                       | yes      | Rows of equal length. Max 400×400.                         |
-| `objects`     | object[]                       | no       | Everything that is not a tile.                             |
-| `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
+| Field         | Type                                                  | Required | Notes                                                                                                                           |
+| ------------- | ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | string                                                | yes      | Unique. Shown on level-select cards and saved as the key.                                                                       |
+| `world`       | number                                                | yes      | Groups levels in level select.                                                                                                  |
+| `name`        | string                                                | yes      | Display name.                                                                                                                   |
+| `theme`       | `"grid" \| "relay" \| "vault" \| "corrupt" \| "core"` | no       | Defaults to `"grid"`. The legacy names `meadow`, `cave` and `dusk` map to Decodify palettes. Unknown themes fall back silently. |
+| `tileSize`    | number                                                | no       | Defaults to `32`. Change only if you know why.                                                                                  |
+| `playerStart` | `{ x, y }`                                            | yes      | Tile coordinates. Must not be inside a solid tile.                                                                              |
+| `legend`      | `{ "<char>": "<kind>" }`                              | yes      | Maps map characters to tile kinds.                                                                                              |
+| `map`         | string[]                                              | yes      | Rows of equal length. Max 400×400.                                                                                              |
+| `objects`     | object[]                                              | no       | Everything that is not a tile.                                                                                                  |
+| `hint`        | string                                                | no       | Toast shown for a few seconds on a fresh start (not after respawns).                                                            |
+| `par`         | number (seconds)                                      | no       | Par time for the result rank. Defaults from the level width.                                                                    |
 
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
@@ -88,12 +89,19 @@ Validation rules are enforced by `npm run validate`; see
 
 ### Built-in tile kinds
 
-| Kind     | Default char | Collision                                  | Drawn as          |
-| -------- | ------------ | ------------------------------------------ | ----------------- |
-| `solid`  | `#`          | Solid on all sides.                        | Grass-topped dirt |
-| `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
-| `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
-| `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
+| Kind      | Default char        | Collision                                          | Drawn as          |
+| --------- | ------------------- | -------------------------------------------------- | ----------------- |
+| `solid`   | `#`                 | Solid on all sides.                                | Grass-topped dirt |
+| `oneway`  | `=`                 | Solid only from above. Jump up through it.         | Thin platform     |
+| `spike`   | `^`                 | No collision; kills on overlap.                    | Spikes            |
+| `spring`  | `S`                 | No collision; launches the player upward.          | Bounce pad        |
+| `cipherA` | `A` (by convention) | Solid only in phase A. Every jump flips the phase. | Cyan ▲ block      |
+| `cipherB` | `B` (by convention) | Solid only in phase B.                             | Magenta ● block   |
+
+Cipher blocks never turn solid inside the hero: a block that should become
+solid while the hero overlaps it stays a flickering ghost until they leave.
+A `playerStart` inside a `cipherA` tile is a validation error (phase A is
+active at the start).
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
 use `X` for solid and `~` for spikes if that reads better to you.
@@ -131,13 +139,19 @@ passed through untouched — that is how each type gets its own options.
 
 ### Built-in types
 
-| Type              | Extra fields        | Behaviour                                            |
-| ----------------- | ------------------- | ---------------------------------------------------- |
-| `coin`            | —                   | Collectible worth 10 points. Bobs.                   |
-| `goal`            | —                   | Level exit. **Every level needs exactly one.**       |
-| `enemy.walker`    | —                   | Patrols, turns at walls and ledges. Stomp to defeat. |
-| `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
-| `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
+| Type              | Extra fields                                                         | Behaviour                                                                                                |
+| ----------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `coin`            | —                                                                    | Collectible worth 10 points. Bobs.                                                                       |
+| `goal`            | —                                                                    | Level exit. **Every level needs exactly one.**                                                           |
+| `enemy.walker`    | —                                                                    | Patrols, turns at walls and ledges. Stomp to defeat.                                                     |
+| `npc.keeper`      | `name`, `lines[]`                                                    | Friendly NPC. Bumps into them to read dialogue.                                                          |
+| `platform.moving` | `dx`, `dy`, `speed`                                                  | Glides back and forth. `dx`/`dy` are in tiles.                                                           |
+| `checkpoint`      | —                                                                    | Relay beacon. Respawn point; progress after it rolls back on death. Place on ground.                     |
+| `secret`          | —                                                                    | Hidden "lost packet" trigger. +250 points, counted on the result screen.                                 |
+| `dash.glyph`      | —                                                                    | Floating crystal: refills the Data Dash in mid-air, respawns after 2.4 s.                                |
+| `enemy.drone`     | `range` (tiles, 9), `cooldown` (ms, 1500), `boltSpeed` (px/s, 250)   | Hovering sentry. Aims (red line), locks (white), fires a bolt. Stompable.                                |
+| `hazard.firewall` | `length` (tiles, 3), `dir` (`"v"`/`"h"`), `on`, `off`, `offset` (ms) | Timed laser. Always flickers 0.55 s before burning.                                                      |
+| `hazard.wave`     | `speed`, `accel`, `maxSpeed` (px/s), `delay` (ms), `gap` (tiles)     | Corruption Wave chasing from the left. Restarts `gap` tiles behind the active checkpoint. One per level. |
 
 Example with options:
 
@@ -200,6 +214,16 @@ It checks every JSON file under `src/levels/`, except files beginning with `_`
 The same validator runs in the unit tests, so `npm test` protects it too.
 
 ---
+
+### Playability lint
+
+After the format checks, `npm run validate` also runs `src/utils/levelLint.ts`,
+a coarse reachability check: jump 3 tiles up, spring 7, jump + dash 8 across,
+Dash Glyphs as mid-air refills, moving platforms standable along their path.
+A goal that cannot be reached, a floating goal/checkpoint/walker or a start
+with no ground below it is an **error**; an out-of-reach shard or checkpoint is
+a **warning**. It ignores ceilings and hazard timing, so it is optimistic —
+passing it does not make a level fun, failing it means something is broken.
 
 ## Adding a level
 
