@@ -44,6 +44,11 @@ export interface SaveData {
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  /**
+   * Set while the judge shortcut (U) has unlocked everything: the levels the
+   * player had really earned, so a second U can lock the rest again.
+   */
+  judgeRestore?: string[];
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
@@ -95,6 +100,16 @@ export class SaveManager {
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
       best: sanitizeBest(raw.best),
+      ...(Array.isArray(raw.judgeRestore)
+        ? {
+            judgeRestore: [
+              ...new Set([
+                ...DEFAULT_UNLOCKED,
+                ...raw.judgeRestore.filter((id): id is string => typeof id === 'string'),
+              ]),
+            ],
+          }
+        : {}),
     };
   }
 
@@ -112,6 +127,7 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      ...(this.data.judgeRestore ? { judgeRestore: [...this.data.judgeRestore] } : {}),
     };
   }
 
@@ -120,9 +136,43 @@ export class SaveManager {
   }
 
   unlock(levelId: string): void {
-    if (this.isUnlocked(levelId)) return;
+    // An unlock earned while the judge shortcut is on must survive relocking.
+    const restore = this.data.judgeRestore;
+    const earnNew = restore !== undefined && !restore.includes(levelId);
+    if (earnNew) restore.push(levelId);
+    if (this.isUnlocked(levelId)) {
+      if (earnNew) this.persist();
+      return;
+    }
     this.data.unlocked.push(levelId);
     this.persist();
+  }
+
+  /** Is the judge shortcut currently holding levels open? */
+  get judgeUnlocked(): boolean {
+    return this.data.judgeRestore !== undefined;
+  }
+
+  /**
+   * The Level Select judge shortcut (U). The first press unlocks every level
+   * and remembers what the player had earned; the next press locks again every
+   * level that was neither earned nor cleared since. Returns true when the
+   * levels are now all unlocked.
+   */
+  toggleJudgeUnlock(levelIds: string[]): boolean {
+    if (this.data.judgeRestore) {
+      const keep = new Set(this.data.judgeRestore);
+      this.data.unlocked = this.data.unlocked.filter(
+        (id) => keep.has(id) || this.data.best[id] !== undefined,
+      );
+      delete this.data.judgeRestore;
+      this.persist();
+      return false;
+    }
+    this.data.judgeRestore = [...this.data.unlocked];
+    this.unlockAll(levelIds);
+    this.persist();
+    return true;
   }
 
   /** Unlock every provided level id (used by the Level Select judge shortcut). */

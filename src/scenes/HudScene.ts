@@ -410,16 +410,21 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay)
       .setAlpha(story ? 1 : 0);
-    // Typewriter story line under the title.
+    // Typewriter story line under the title. A Phaser timer fires at most once
+    // per frame, so on a slow machine the typing can outlast the fade below:
+    // the text is driven by elapsed time, and the timer is removed with it.
+    let typer: Phaser.Time.TimerEvent | null = null;
     if (story) {
-      let shown = 0;
-      this.time.addEvent({
+      const startedAt = this.time.now;
+      typer = this.time.addEvent({
         delay: 22,
         repeat: story.length - 1,
-        startAt: 0,
         callback: () => {
-          shown += 1;
+          if (!lineText.active) return;
+          // Never behind the clock: n fires are at least (n - 1) * 22 ms apart.
+          const shown = Math.min(story.length, Math.floor((this.time.now - startedAt) / 22) + 1);
           lineText.setText(story.slice(0, shown));
+          if (shown >= story.length && typer) this.time.removeEvent(typer);
         },
       });
     }
@@ -429,7 +434,10 @@ export class HudScene extends Phaser.Scene {
       alpha: 0,
       delay: hold,
       duration: 380,
-      onComplete: () => [bar, small, big, lineText].forEach((o) => o.destroy()),
+      onComplete: () => {
+        if (typer) this.time.removeEvent(typer);
+        [bar, small, big, lineText].forEach((o) => o.destroy());
+      },
     });
   }
 }

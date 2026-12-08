@@ -111,3 +111,47 @@ describe('SaveManager best times', () => {
     expect(save.bestFor('1-2')).toEqual({ coins: 2, score: 9 });
   });
 });
+
+describe('SaveManager judge shortcut (U)', () => {
+  const ALL = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6'];
+  function store(): StorageLike {
+    const data = new Map<string, string>();
+    return {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    };
+  }
+
+  it('unlocks everything, and a second press locks unplayed levels again', () => {
+    const save = new SaveManager(store());
+    save.unlock('1-2');
+    expect(save.toggleJudgeUnlock(ALL)).toBe(true);
+    expect(save.judgeUnlocked).toBe(true);
+    expect(ALL.every((id) => save.isUnlocked(id))).toBe(true);
+
+    expect(save.toggleJudgeUnlock(ALL)).toBe(false);
+    expect(save.judgeUnlocked).toBe(false);
+    expect(save.snapshot.unlocked.sort()).toEqual(['1-1', '1-2']);
+  });
+
+  it('keeps levels played or earned while the shortcut was on', () => {
+    const save = new SaveManager(store());
+    save.toggleJudgeUnlock(ALL);
+    // Played 1-4 (has a best) and earned 1-5 by clearing it.
+    save.recordBest('1-4', { coins: 1, score: 10, timeMs: 5000, rank: 'B' });
+    save.unlock('1-5');
+    save.toggleJudgeUnlock(ALL);
+    expect(save.snapshot.unlocked.sort()).toEqual(['1-1', '1-4', '1-5']);
+    expect(save.isUnlocked('1-6')).toBe(false);
+  });
+
+  it('survives a reload between the two presses', () => {
+    const storage = store();
+    new SaveManager(storage).toggleJudgeUnlock(ALL);
+    const reloaded = new SaveManager(storage);
+    expect(reloaded.judgeUnlocked).toBe(true);
+    reloaded.toggleJudgeUnlock(ALL);
+    expect(new SaveManager(storage).snapshot.unlocked).toEqual(['1-1']);
+  });
+});

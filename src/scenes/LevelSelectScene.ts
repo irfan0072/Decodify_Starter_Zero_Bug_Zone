@@ -61,11 +61,18 @@ export class LevelSelectScene extends Phaser.Scene {
       .setShadow(0, 0, UI.cyan, 14, false, true);
 
     this.add
-      .text(GAME.WIDTH / 2, 104, 'Restore a sector to unlock the next one', {
-        fontFamily: GAME.FONT,
-        fontSize: '16px',
-        color: UI.dim,
-      })
+      .text(
+        GAME.WIDTH / 2,
+        104,
+        save.judgeUnlocked
+          ? 'Judge mode: every sector unlocked  ·  press U again to relock'
+          : 'Restore a sector to unlock the next one',
+        {
+          fontFamily: GAME.FONT,
+          fontSize: '16px',
+          color: save.judgeUnlocked ? UI.amber : UI.dim,
+        },
+      )
       .setOrigin(0.5);
 
     // Worlds stack vertically; each world wraps its cards into rows, so any
@@ -101,7 +108,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
-        'ARROWS select    ENTER play    1-9 quick play    U unlock all    ESC back\n' +
+        'ARROWS select    ENTER play    1-9 quick play    U unlock/relock    ESC back\n' +
           'G practice glitch room    D daily room    B archive (badges · skins)    O settings',
         {
           fontFamily: GAME.MONO,
@@ -138,7 +145,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+      // Judge shortcut: unlock everything, or lock unplayed levels again.
+      save.toggleJudgeUnlock(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart({ selected: this.selected });
     });
     this.input.keyboard?.on('keydown-ESC', () => this.go(() => this.scene.start(SCENES.TITLE)));

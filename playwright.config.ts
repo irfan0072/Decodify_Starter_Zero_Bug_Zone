@@ -20,6 +20,9 @@ export default defineConfig({
     url: 'http://localhost:4317',
     timeout: 180_000,
     reuseExistingServer: false,
+    // Browser tests cover the judges' offline build: a developer's .env.local
+    // gateway must not leak in (shell env beats .env files in Vite).
+    env: { VITE_AI_API_KEY: '', VITE_AI_BASE_URL: '', VITE_AI_MODEL: '' },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

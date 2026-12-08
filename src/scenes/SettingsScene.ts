@@ -28,6 +28,9 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(data: { returnTo?: string }): void {
+    // Overlays launched from the pause menu must draw above it: the game
+    // brings Pause to the top of the scene list when it opens.
+    this.scene.bringToTop();
     this.returnTo = data.returnTo ?? SCENES.TITLE;
     this.selected = 0;
     this.texts = [];

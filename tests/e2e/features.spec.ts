@@ -195,6 +195,12 @@ test('settings open from pause and resume it; the archive opens from level selec
   await page.keyboard.press('KeyO');
   await page.waitForTimeout(300);
   expect(await scene(page, 'Settings')).toBe(true);
+  // Settings must draw above the pause menu that opened it.
+  const order = await page.evaluate(() => {
+    const keys = (window as W).__DECODIFY__.scene.scenes.map((s: any) => s.scene.key);
+    return { settings: keys.indexOf('Settings'), pause: keys.indexOf('Pause') };
+  });
+  expect(order.settings).toBeGreaterThan(order.pause);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown'); // screen shake
@@ -236,4 +242,24 @@ test('Daily Run: clearing today’s room records a time and starts a streak', as
   expect(profile.daily.streak).toBe(1);
   expect(profile.daily.board).toHaveLength(1);
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('U unlocks every sector, and a second U locks the unplayed ones again', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  const unlocked = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('decodify.save.v1') ?? '{}').unlocked ?? ['1-1']);
+  await page.keyboard.press('KeyU');
+  await page.waitForTimeout(300);
+  expect((await unlocked()).length).toBeGreaterThanOrEqual(6);
+  await page.keyboard.press('KeyU');
+  await page.waitForTimeout(300);
+  expect(await unlocked()).toEqual(['1-1']);
+  // A locked card must not start.
+  await page.keyboard.press('Digit3');
+  await page.waitForTimeout(500);
+  expect(await scene(page, 'Game')).toBe(false);
+  expect(errors).toEqual([]);
 });

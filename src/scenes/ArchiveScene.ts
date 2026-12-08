@@ -28,6 +28,9 @@ export class ArchiveScene extends Phaser.Scene {
   }
 
   create(data: { returnTo?: string }): void {
+    // Overlays launched from the pause menu must draw above it: the game
+    // brings Pause to the top of the scene list when it opens.
+    this.scene.bringToTop();
     this.returnTo = data.returnTo ?? SCENES.LEVEL_SELECT;
     const owned = profile.badges;
     this.skinIndex = Math.max(
