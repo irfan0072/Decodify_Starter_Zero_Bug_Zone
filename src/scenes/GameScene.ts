@@ -24,6 +24,7 @@ import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { ComboChain } from '@/systems/ComboChain';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -69,6 +70,7 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  private combo = new ComboChain();
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -89,6 +91,8 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.platformPrev.clear();
     this.wave = undefined;
+    this.combo.reset();
+    bus.emit('combo:changed', { count: 0, multiplier: 1 });
     // A hitstop may have been running when the scene restarted.
     this.physics.resume();
     // A respawn already rolled the run back to the checkpoint (killPlayer).
@@ -131,7 +135,10 @@ export class GameScene extends Phaser.Scene {
     // (springs may launch above the map, and falling off the bottom kills).
     this.physics.world.setBoundsCollision(true, true, false, false);
     this.player.body.setCollideWorldBounds(true);
-    this.player.on('jump', () => this.flipCipher());
+    this.player.on('jump', () => {
+      this.flipCipher();
+      this.dust(this.player.x, this.player.body.bottom);
+    });
     this.player.on('land', (impact: number) => {
       if (impact > 420) this.dust(this.player.x, this.player.body.bottom);
     });
@@ -171,9 +178,17 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
 
     gameState.tick(delta);
+    if (this.combo.tick(delta)) {
+      bus.emit('combo:changed', { count: 0, multiplier: 1 });
+    }
     this.player.update(time, delta);
     this.carryRiders();
     if (this.level.cipher.present) this.level.cipher.update(this.playerBox(), time);
+
+    // Subtle look-ahead in facing direction so upcoming hazards are easier to read.
+    const cam = this.cameras.main;
+    const wantOffset = -this.player.direction * 46;
+    cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, wantOffset, 0.05);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer('fall');
     if (this.wave && this.player.body.left < this.wave.edgeX) this.killPlayer('wave');
@@ -235,6 +250,7 @@ export class GameScene extends Phaser.Scene {
       gameState.foundSecret();
       sfx.play('checkpoint');
       this.burst(secret.x, secret.y, 0xb6ff5c, 14);
+      this.floatPopup(secret.x, secret.y - 16, '+250 SECRET!', '#b6ff5c');
       bus.emit('toast', { text: 'SECRET PACKET FOUND  +250' });
     });
 
@@ -278,9 +294,14 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     if (!gameState.markCollected(coin.uid)) return;
+    const mult = this.combo.hit();
     gameState.addCoin();
+    if (mult > 1) gameState.addScore((mult - 1) * 5);
+    bus.emit('combo:changed', { count: this.combo.count, multiplier: mult });
     sfx.play('coin', 1 + Math.min(gameState.levelCoins % 8, 7) * 0.04);
     this.burst(coin.x, coin.y, 0xffd166, 6);
+    const pts = 10 + (mult - 1) * 5;
+    this.floatPopup(coin.x, coin.y - 10, mult > 1 ? `+${pts} x${mult}` : `+${pts}`, '#5cf2ff');
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -294,8 +315,17 @@ export class GameScene extends Phaser.Scene {
       player.bounce();
       sfx.play('stomp');
       this.hitstop(55);
-      gameState.addScore(enemy.points);
-      this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
+      const mult = this.combo.hit();
+      const gained = enemy.points * mult;
+      gameState.addScore(gained);
+      bus.emit('combo:changed', { count: this.combo.count, multiplier: mult });
+      this.burst(enemy.x, enemy.y, 0x9a6cff, 10);
+      this.floatPopup(
+        enemy.x,
+        enemy.y - 14,
+        mult > 1 ? `+${gained} x${mult}!` : `+${gained}`,
+        '#ffb347',
+      );
       this.cameras.main.shake(70, 0.0035);
       return;
     }
@@ -330,6 +360,7 @@ export class GameScene extends Phaser.Scene {
     glyph.consume();
     sfx.play('refill');
     this.burst(glyph.x, glyph.y, 0x5cf2ff, 8);
+    this.floatPopup(glyph.x, glyph.y - 14, 'DASH READY', '#5cf2ff');
   }
 
   /** Every grounded jump flips the cipher phase (if the level has blocks). */
@@ -358,6 +389,7 @@ export class GameScene extends Phaser.Scene {
     beacon.light(true);
     sfx.play('checkpoint');
     this.burst(beacon.x, beacon.y - 52, 0x5cf2ff, 12);
+    this.floatPopup(beacon.x, beacon.y - 68, 'RELAY ONLINE', '#5cf2ff');
     bus.emit('checkpoint:reached', { id: beacon.uid });
     bus.emit('toast', { text: 'Relay online — checkpoint saved' });
   }
@@ -570,5 +602,27 @@ export class GameScene extends Phaser.Scene {
     emitter.setDepth(DEPTH.effects);
     emitter.explode(quantity);
     this.time.delayedCall(700, () => emitter.destroy());
+  }
+
+  private floatPopup(x: number, y: number, label: string, color: string): void {
+    const text = this.add
+      .text(x, y, label, {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color,
+      })
+      .setOrigin(0.5)
+      .setShadow(0, 1, '#040714', 4)
+      .setDepth(DEPTH.effects + 5);
+
+    this.tweens.add({
+      targets: text,
+      y: y - 24,
+      alpha: 0,
+      duration: 620,
+      ease: 'Cubic.easeOut',
+      onComplete: () => text.destroy(),
+    });
   }
 }

@@ -150,6 +150,11 @@
       "y": 6
     },
     {
+      "type": "enemy.hopper",
+      "x": 80,
+      "y": 14
+    },
+    {
       "type": "checkpoint",
       "x": 85,
       "y": 14
@@ -253,6 +258,18 @@
       "type": "coin",
       "x": 142,
       "y": 13
+    },
+    {
+      "type": "npc.keeper",
+      "x": 135,
+      "y": 14,
+      "name": "CORE-AI",
+      "lines": ["The uplink pylon is right ahead! Dash past the last hopper!"]
+    },
+    {
+      "type": "enemy.hopper",
+      "x": 145,
+      "y": 14
     },
     {
       "type": "goal",

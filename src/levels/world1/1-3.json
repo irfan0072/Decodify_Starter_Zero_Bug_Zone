@@ -163,9 +163,31 @@
       "y": 6
     },
     {
+      "type": "enemy.hopper",
+      "x": 34,
+      "y": 14
+    },
+    {
       "type": "enemy.walker",
       "x": 40,
       "y": 14
+    },
+    {
+      "type": "npc.keeper",
+      "x": 53,
+      "y": 14,
+      "name": "CIPHER-2",
+      "lines": [
+        "Spikes cover the lower floor ahead!",
+        "Use the spring above and flip A/B blocks mid-flight."
+      ]
+    },
+    {
+      "type": "enemy.drone",
+      "x": 69,
+      "y": 5,
+      "range": 8,
+      "cooldown": 1900
     },
     {
       "type": "coin",

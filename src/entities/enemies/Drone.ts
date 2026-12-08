@@ -107,9 +107,16 @@ export class Drone extends Enemy {
     const endX = this.x + Math.cos(angle) * 900;
     const endY = this.y + Math.sin(angle) * 900;
     const flicker = locked && Math.floor(this.age / 50) % 2 === 0;
-    g.lineStyle(locked ? 2 : 1, flicker ? 0xffffff : 0xff4d6d, 0.25 + progress * 0.6);
+    g.lineStyle(locked ? 4 : 2, 0xff4d6d, 0.12 + progress * 0.2);
     g.lineBetween(this.x, this.y + 4, endX, endY);
-    if (locked) this.setTintFill(flicker ? 0xffffff : 0xff4d6d);
-    else this.clearTint();
+    g.lineStyle(locked ? 2 : 1, flicker ? 0xffffff : 0xff4d6d, 0.35 + progress * 0.6);
+    g.lineBetween(this.x, this.y + 4, endX, endY);
+    if (locked) {
+      g.lineStyle(1.5, flicker ? 0xffffff : 0xff4d6d, 0.85);
+      g.strokeCircle(this.target.x, this.target.y, 12 - progress * 4);
+      this.setTintFill(flicker ? 0xffffff : 0xff4d6d);
+    } else {
+      this.clearTint();
+    }
   }
 }

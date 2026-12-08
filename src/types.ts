@@ -99,6 +99,7 @@ export interface GameEvents {
   'dash:changed': { charges: number; max: number };
   'oracle:hint': { text: string; source: 'offline' | 'ai' };
   'phase:changed': { phase: 'A' | 'B'; present: boolean };
+  'combo:changed': { count: number; multiplier: number };
 }
 
 /** What killed the player. Feeds the death log and the adaptive hints. */

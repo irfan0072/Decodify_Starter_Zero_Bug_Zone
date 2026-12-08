@@ -31,6 +31,7 @@ export const TEX = {
   cipherB: 'cipher-b',
   drone: 'drone',
   bolt: 'bolt',
+  hopper: 'hopper',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -96,7 +97,7 @@ function rgba(color: number, alpha: number): string {
 
 /* ------------------------------------------------------------ theme tiles */
 
-/** Circuit-board block: dark body, faint traces, a seeded pattern per tile. */
+/** Circuit-board block: dark body, crisp micro-traces, rivets & glowing nodes. */
 function drawCircuit(ctx: Ctx, theme: Theme, seed: number): void {
   ctx.fillStyle = hex(theme.tileBody);
   ctx.fillRect(0, 0, 32, 32);
@@ -104,54 +105,66 @@ function drawCircuit(ctx: Ctx, theme: Theme, seed: number): void {
   const rand = seededRandom(seed);
   ctx.strokeStyle = rgba(theme.tileLine, 1);
   ctx.lineWidth = 1;
-  for (let i = 0; i < 3; i++) {
-    const y = 6 + Math.floor(rand() * 22) + 0.5;
+  for (let i = 0; i < 4; i++) {
+    const y = 5 + Math.floor(rand() * 22) + 0.5;
     const x0 = Math.floor(rand() * 10);
-    const x1 = 14 + Math.floor(rand() * 18);
+    const x1 = 14 + Math.floor(rand() * 16);
     ctx.beginPath();
     ctx.moveTo(x0, y);
     ctx.lineTo(x1, y);
     ctx.lineTo(x1, Math.min(31, y + 6));
     ctx.stroke();
-    ctx.fillStyle = rgba(theme.accent, 0.25);
+    ctx.fillStyle = rgba(theme.accent, 0.32);
     ctx.fillRect(x1 - 1, Math.min(30, y + 5), 3, 3);
   }
 
+  // Corner panel rivets
+  ctx.fillStyle = rgba(theme.tileLine, 0.9);
+  ctx.fillRect(2, 2, 2, 2);
+  ctx.fillRect(28, 28, 2, 2);
+
   // bevel
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
   ctx.fillRect(0, 0, 32, 1);
   ctx.fillRect(0, 0, 1, 32);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
   ctx.fillRect(0, 31, 32, 1);
   ctx.fillRect(31, 0, 1, 32);
 }
 
-/** Top tile: circuit block with a glowing neon edge. */
+/** Top tile: circuit block with a layered neon trim & energy vents. */
 function drawCircuitTop(ctx: Ctx, theme: Theme): void {
   drawCircuit(ctx, theme, 11);
-  ctx.fillStyle = rgba(theme.accent, 0.18);
-  ctx.fillRect(0, 3, 32, 5);
+  ctx.fillStyle = rgba(theme.accent, 0.24);
+  ctx.fillRect(0, 3, 32, 6);
   ctx.fillStyle = hex(theme.accent);
   ctx.fillRect(0, 0, 32, 3);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
   ctx.fillRect(0, 0, 32, 1);
-  // notches so long floors read as separate tiles
+  // Tile seam + energy vent pips
   ctx.fillStyle = hex(theme.tileBody);
   ctx.fillRect(15, 1, 2, 2);
+  ctx.fillStyle = rgba(theme.accent, 0.55);
+  ctx.fillRect(6, 5, 4, 1);
+  ctx.fillRect(22, 5, 4, 1);
 }
 
-/** One-way ledge: a thin neon rail with hanging struts. */
+/** One-way ledge: sleek neon bridge rail with glowing under-lights. */
 function drawRail(ctx: Ctx, theme: Theme): void {
   ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = rgba(theme.accent, 0.14);
+  ctx.fillRect(0, 12, 32, 3);
   ctx.fillStyle = hex(theme.tileBody);
-  ctx.fillRect(0, 4, 32, 8);
+  ctx.fillRect(0, 3, 32, 9);
   ctx.fillStyle = hex(theme.accent);
-  ctx.fillRect(0, 4, 32, 2);
-  ctx.fillStyle = rgba(theme.accent, 0.35);
-  for (let x = 2; x < 32; x += 6) ctx.fillRect(x, 8, 3, 2);
+  ctx.fillRect(0, 3, 32, 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.fillRect(0, 3, 32, 1);
+  ctx.fillStyle = rgba(theme.accent, 0.48);
+  for (let x = 2; x < 32; x += 6) ctx.fillRect(x, 7, 3, 2);
   ctx.fillStyle = rgba(theme.tileLine, 1);
-  ctx.fillRect(5, 12, 2, 5);
-  ctx.fillRect(25, 12, 2, 5);
+  ctx.fillRect(5, 12, 2, 6);
+  ctx.fillRect(25, 12, 2, 6);
 }
 
 export interface ThemeTileKeys {
@@ -385,15 +398,19 @@ function drawNpc(ctx: Ctx): void {
   ctx.fillRect(19, 28, 5, 3);
 }
 
-/** Glitch bug: a jittering magenta crawler with one big eye. Two frames. */
+/** Glitch bug: armoured cyber-crawler with glowing circuits & scanner eye. Two frames. */
 function drawWalker(ctx: Ctx): void {
   ctx.clearRect(0, 0, 64, 32);
   const frame = (ox: number, squash: number, legShift: number) => {
     const h = 17 + squash;
     const top = 28 - h;
 
-    // legs
-    ctx.strokeStyle = '#7a1446';
+    // Ground glow shadow
+    ctx.fillStyle = 'rgba(255, 61, 139, 0.22)';
+    ctx.fillRect(ox + 6, 29, 20, 3);
+
+    // Mechanical legs
+    ctx.strokeStyle = '#ff3d8b';
     ctx.lineWidth = 2;
     for (const [x, dir] of [
       [9, -1],
@@ -401,45 +418,97 @@ function drawWalker(ctx: Ctx): void {
       [23, 1],
     ] as const) {
       ctx.beginPath();
-      ctx.moveTo(ox + x, 26);
-      ctx.lineTo(ox + x + dir * 2 + legShift, 31);
+      ctx.moveTo(ox + x, 25);
+      ctx.lineTo(ox + x + dir * 3 + legShift, 31);
       ctx.stroke();
     }
 
-    // body
+    // Armored carapace
+    ctx.fillStyle = '#240b24';
+    rounded(ctx, ox + 4, top - 1, 24, h + 1, 8);
+    ctx.fill();
     ctx.fillStyle = '#c41f66';
     rounded(ctx, ox + 5, top, 22, h, 8);
     ctx.fill();
     ctx.fillStyle = PALETTE.magenta;
     rounded(ctx, ox + 7, top + 1, 18, 6, 4);
     ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(ox + 10, top + 1, 12, 1);
 
-    // glitch stripes
-    ctx.fillStyle = 'rgba(92, 242, 255, 0.75)';
+    // Antenna spikes
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.fillRect(ox + 9, top - 3, 2, 3);
+    ctx.fillRect(ox + 21, top - 3, 2, 3);
+
+    // Glitch stripes
+    ctx.fillStyle = 'rgba(92, 242, 255, 0.85)';
     ctx.fillRect(ox + 4 + legShift, top + h - 6, 6, 1);
     ctx.fillRect(ox + 20 - legShift, top + 5, 7, 1);
 
-    // eye
+    // Scanner eye
     ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 16, top + 9, 5);
+    circle(ctx, ox + 16, top + 9, 5.2);
     ctx.fill();
     ctx.fillStyle = PALETTE.ink;
-    circle(ctx, ox + 14.5, top + 9.5, 2.4);
+    circle(ctx, ox + 14.5 + legShift * 0.4, top + 9.5, 2.5);
     ctx.fill();
     ctx.fillStyle = PALETTE.danger;
-    circle(ctx, ox + 14.5, top + 9.5, 1);
+    circle(ctx, ox + 14.5 + legShift * 0.4, top + 9.5, 1.2);
     ctx.fill();
   };
   frame(0, 0, 1);
   frame(32, 2, -1);
 }
 
+/** Cyber Hopper: amber/cyan mech-leaper with coiled shock legs. Two frames (idle / leap). */
+function drawHopper(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 32);
+  const frame = (ox: number, leap: boolean) => {
+    const bodyY = leap ? 8 : 13;
+    // Shadow
+    ctx.fillStyle = 'rgba(255, 179, 71, 0.24)';
+    ctx.fillRect(ox + 7, 29, 18, 2);
+
+    // Coiled spring legs
+    ctx.strokeStyle = PALETTE.amber;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 9, bodyY + 10);
+    ctx.lineTo(ox + 5, leap ? 28 : 23);
+    ctx.lineTo(ox + 10, 30);
+    ctx.moveTo(ox + 23, bodyY + 10);
+    ctx.lineTo(ox + 27, leap ? 28 : 23);
+    ctx.lineTo(ox + 22, 30);
+    ctx.stroke();
+
+    // Armored chassis
+    ctx.fillStyle = '#33200a';
+    rounded(ctx, ox + 6, bodyY, 20, 13, 5);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.amber;
+    rounded(ctx, ox + 7, bodyY + 1, 18, 5, 3);
+    ctx.fill();
+    ctx.fillStyle = '#fff3d1';
+    ctx.fillRect(ox + 10, bodyY + 1, 12, 1);
+
+    // Visor & cyan optic
+    ctx.fillStyle = PALETTE.ink;
+    ctx.fillRect(ox + 9, bodyY + 6, 14, 5);
+    ctx.fillStyle = leap ? PALETTE.danger : PALETTE.cyan;
+    ctx.fillRect(ox + 11, bodyY + 7, 4, 3);
+    ctx.fillRect(ox + 17, bodyY + 7, 4, 3);
+  };
+  frame(0, false);
+  frame(32, true);
+}
+
 /* ------------------------------------------------------------------- hero */
 
 /**
- * GLYPH, the decoder bot. White shell, dark visor, cyan eyes, a magenta
- * antenna tip and a chest light. Frame contract unchanged:
- * 0 idle | 1 2 3 4 run | 5 jump | 6 fall | 7 hurt
+ * GLYPH, the decoder bot. Upgraded pro cyber-armor, glowing visor bloom,
+ * animated arm swing, and thruster jets on jump/fall.
+ * Frame contract unchanged: 0 idle | 1 2 3 4 run | 5 jump | 6 fall | 7 hurt
  */
 function drawHero(ctx: Ctx): void {
   const drawFrame = (index: number) => {
@@ -451,6 +520,8 @@ function drawHero(ctx: Ctx): void {
     const phase = isRun ? index - 1 : 0;
     const bob = isRun && phase % 2 === 1 ? 1 : 0;
     const hurt = index === 7;
+    const jump = index === 5;
+    const fall = index === 6;
 
     let footA = 26;
     let footB = 26;
@@ -464,14 +535,26 @@ function drawHero(ctx: Ctx): void {
       offB = 2 - swing;
       footA = 26 - lift;
       footB = 26 - (1 - lift);
-    } else if (index === 5) {
+    } else if (jump) {
       footA = 24;
       footB = 24;
       offA = -5;
       offB = 1;
-    } else if (index === 6 || hurt) {
+    } else if (fall || hurt) {
       offA = -8;
       offB = 4;
+    }
+
+    // Thruster flare under boots during jump/fall
+    if (jump || fall) {
+      ctx.fillStyle = jump ? 'rgba(92, 242, 255, 0.85)' : 'rgba(92, 242, 255, 0.45)';
+      ctx.fillRect(ox + 16 + offA + 1, footA + 4, 4, jump ? 4 : 2);
+      ctx.fillRect(ox + 16 + offB + 1, footB + 4, 4, jump ? 4 : 2);
+      if (jump) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ox + 16 + offA + 2, footA + 4, 2, 2);
+        ctx.fillRect(ox + 16 + offB + 2, footB + 4, 2, 2);
+      }
     }
 
     // feet
@@ -484,30 +567,37 @@ function drawHero(ctx: Ctx): void {
     ctx.fillRect(ox + 17 + offA, footA + 3, 4, 1);
     ctx.fillRect(ox + 17 + offB, footB + 3, 4, 1);
 
-    // antenna
-    const tilt = index === 5 ? -1 : index === 6 ? 1 : 0;
+    // antenna with glowing halo
+    const tilt = jump ? -1 : fall ? 1 : 0;
     ctx.strokeStyle = PALETTE.shellShade;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(ox + 16, 7 + bob);
     ctx.lineTo(ox + 16 + tilt * 2, 3 + bob);
     ctx.stroke();
-    circle(ctx, ox + 16 + tilt * 2, 2.5 + bob, 2);
+    circle(ctx, ox + 16 + tilt * 2, 2.5 + bob, 3.2);
+    ctx.fillStyle = hurt ? 'rgba(255, 77, 109, 0.35)' : 'rgba(255, 61, 139, 0.35)';
+    ctx.fill();
+    circle(ctx, ox + 16 + tilt * 2, 2.5 + bob, 1.9);
     ctx.fillStyle = hurt ? PALETTE.danger : PALETTE.magenta;
     ctx.fill();
 
-    // shell
+    // shell + shoulder trim
     ctx.fillStyle = PALETTE.shell;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 6);
     ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 11, 7 + bob, 10, 1);
     ctx.fillStyle = PALETTE.shellShade;
     rounded(ctx, ox + 8, 21 + bob, 16, 6, 4);
     ctx.fill();
 
-    // visor
+    // visor with bloom
     ctx.fillStyle = PALETTE.visor;
     rounded(ctx, ox + 10, 10 + bob, 14, 7, 3);
     ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(ox + 11, 10 + bob, 6, 1);
 
     if (hurt) {
       ctx.strokeStyle = PALETTE.danger;
@@ -521,32 +611,41 @@ function drawHero(ctx: Ctx): void {
         ctx.stroke();
       });
     } else {
+      ctx.fillStyle = 'rgba(92, 242, 255, 0.3)';
+      ctx.fillRect(ox + 12, 11 + bob, 5, 5);
+      ctx.fillRect(ox + 18, 11 + bob, 5, 5);
       ctx.fillStyle = PALETTE.cyan;
-      const eyeH = index === 5 ? 2 : 3;
+      const eyeH = jump ? 2 : 3;
       ctx.fillRect(ox + 13, 12 + bob, 3, eyeH);
       ctx.fillRect(ox + 19, 12 + bob, 3, eyeH);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + 13, 12 + bob, 1, 1);
+      ctx.fillRect(ox + 19, 12 + bob, 1, 1);
     }
 
-    // chest light
+    // chest core
+    ctx.fillStyle = PALETTE.steel;
+    ctx.fillRect(ox + 13, 18 + bob, 6, 4);
     ctx.fillStyle = hurt ? PALETTE.danger : PALETTE.cyan;
     ctx.fillRect(ox + 14, 19 + bob, 4, 2);
 
-    // arms
+    // swinging arms
+    const armShift = isRun ? ([0, -1, 0, 1][phase] ?? 0) : 0;
     ctx.fillStyle = PALETTE.shellShade;
-    if (index === 5) {
+    if (jump) {
       rounded(ctx, ox + 5, 9 + bob, 4, 8, 2);
       ctx.fill();
       rounded(ctx, ox + 23, 9 + bob, 4, 8, 2);
       ctx.fill();
     } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
+      rounded(ctx, ox + 5, 15 + bob + armShift, 4, 7, 2);
       ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
+      rounded(ctx, ox + 23, 15 + bob - armShift, 4, 7, 2);
       ctx.fill();
     }
 
     // outline
-    ctx.strokeStyle = 'rgba(7, 10, 22, 0.7)';
+    ctx.strokeStyle = 'rgba(7, 10, 22, 0.78)';
     ctx.lineWidth = 1;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 6);
     ctx.stroke();
@@ -701,6 +800,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.dashGlyph, 28, 28, drawDashGlyph);
   makeCanvas(scene, TEX.drone, 32, 32, drawDrone);
   makeCanvas(scene, TEX.bolt, 14, 14, drawBolt);
+  makeCanvas(scene, TEX.hopper, 64, 32, drawHopper);
   makeCanvas(scene, TEX.cipherA, 32, 32, (ctx) => drawCipher(ctx, PALETTE.cyan, 'tri'));
   makeCanvas(scene, TEX.cipherB, 32, 32, (ctx) => drawCipher(ctx, PALETTE.magenta, 'ring'));
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
@@ -713,10 +813,11 @@ export function createGameTextures(scene: Phaser.Scene): void {
     ctx.fillRect(0, 0, 4, 4);
   });
 
-  // Hero and walker are strips, so we slice them into frames manually.
+  // Hero, walker, and hopper are strips, so we slice them into frames manually.
   makeCanvas(scene, TEX.hero, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, drawHero);
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.hopper, 2, 32);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

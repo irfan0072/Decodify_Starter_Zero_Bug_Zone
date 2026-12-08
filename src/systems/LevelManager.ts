@@ -62,10 +62,54 @@ export class LevelManager {
    */
   build(skip: (uid: number) => boolean = () => false): void {
     this.buildTiles();
+    this.buildScenery();
     this.buildBodies();
     this.spawnObjects(skip);
 
     this.scene.physics.world.setBounds(0, 0, this.widthPx, this.heightPx);
+  }
+
+  /**
+   * Procedural cyber scenario details: glowing floor relays, hanging cables
+   * under floating rails, and distant server conduits so every sector feels alive.
+   */
+  private buildScenery(): void {
+    const theme = resolveTheme(this.def.theme);
+    const g = this.scene.add.graphics().setDepth(DEPTH.tiles - 1);
+
+    for (let y = 0; y < this.heightTiles; y++) {
+      for (let x = 0; x < this.widthTiles; x++) {
+        const kind = this.kindAt(x, y);
+        const px = tileCenter(x, this.tileSize);
+        const py = tileCenter(y, this.tileSize);
+
+        // Glowing hanging data cables beneath floating one-way ledges and solid overhangs.
+        if (kind === 'oneway' && x % 4 === 1 && this.kindAt(x, y + 1) === null) {
+          const drop = 14 + ((x * 7) % 18);
+          g.lineStyle(1, theme.accent, 0.22);
+          g.lineBetween(px, py - 2, px, py + drop);
+          g.fillStyle(theme.accent, 0.55);
+          g.fillCircle(px, py + drop, 2);
+        }
+
+        // Subtle cyber pylon antennas along long solid ground edges.
+        if (
+          kind === 'solid' &&
+          this.kindAt(x, y - 1) === null &&
+          this.kindAt(x, y - 2) === null &&
+          x % 11 === 4 &&
+          x > 2 &&
+          x < this.widthTiles - 2
+        ) {
+          const h = 20 + ((x * 5) % 18);
+          const topY = py - this.tileSize / 2;
+          g.fillStyle(theme.tileLine, 0.65);
+          g.fillRect(px - 1, topY - h, 2, h);
+          g.fillStyle(theme.accent, 0.65);
+          g.fillCircle(px, topY - h, 2.5);
+        }
+      }
+    }
   }
 
   /** Tile coordinates -> centre of that tile, in pixels. */

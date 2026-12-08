@@ -133,6 +133,26 @@
       "y": 12
     },
     {
+      "type": "dash.glyph",
+      "x": 49,
+      "y": 10
+    },
+    {
+      "type": "npc.keeper",
+      "x": 55,
+      "y": 14,
+      "name": "RELAY-0",
+      "lines": [
+        "Nice jump! Chain shards & stomps fast for a x4 combo.",
+        "Hold SPACE longer for high ledges, or SHIFT to Data Dash."
+      ]
+    },
+    {
+      "type": "enemy.hopper",
+      "x": 64,
+      "y": 14
+    },
+    {
       "type": "enemy.walker",
       "x": 61,
       "y": 14

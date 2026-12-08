@@ -108,7 +108,9 @@ function drawChunk(c: Canvas, name: ChunkName, rand: () => number): void {
       const x = c.extend(8);
       c.floor(x, x + 7);
       c.coins([x + 2, x + 3, x + 4], top - 1);
-      if (rand() < 0.6) c.add('enemy.walker', x + 5, top);
+      if (rand() < 0.65) {
+        c.add(rand() < 0.38 ? 'enemy.hopper' : 'enemy.walker', x + 5, top);
+      }
       break;
     }
     case 'gap': {

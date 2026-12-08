@@ -166,6 +166,11 @@
       "y": 14
     },
     {
+      "type": "enemy.hopper",
+      "x": 59,
+      "y": 14
+    },
+    {
       "type": "enemy.walker",
       "x": 64,
       "y": 14
@@ -226,6 +231,11 @@
       "type": "coin",
       "x": 83,
       "y": 13
+    },
+    {
+      "type": "dash.glyph",
+      "x": 90,
+      "y": 12
     },
     {
       "type": "coin",

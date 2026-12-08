@@ -33,9 +33,15 @@ export class Glyph extends Player {
   private reportedCharges = -1;
   private emptyTinted = false;
   private squashTween?: Phaser.Tweens.Tween;
+  private aura: Phaser.GameObjects.Arc;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec);
+    this.aura = scene.add
+      .circle(x, y + 4, 15, 0x5cf2ff, 0.14)
+      .setDepth(DEPTH.player - 1)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.once('destroy', () => this.aura.destroy());
   }
 
   override update(time: number, delta: number): void {
@@ -72,7 +78,24 @@ export class Glyph extends Player {
 
     super.update(time, delta);
     this.updateEmptyTint(onGround);
+    this.updatePolish(time);
     this.reportCharges();
+  }
+
+  private updatePolish(time: number): void {
+    const vx = this.body.velocity.x;
+    const targetRot = this.meter.dashing
+      ? this.meter.direction * 0.14
+      : Phaser.Math.Clamp(vx / 3200, -0.08, 0.08);
+    this.setRotation(Phaser.Math.Linear(this.rotation, targetRot, 0.25));
+
+    const ready = this.meter.charges > 0;
+    this.aura.setPosition(this.x, this.y + 4);
+    this.aura.setVisible(!this.dead);
+    this.aura.setFillStyle(
+      ready ? 0x5cf2ff : 0x5d6b8c,
+      ready ? 0.14 + 0.05 * Math.sin(time / 160) : 0.05,
+    );
   }
 
   /** Squash-and-stretch: snap to (sx, sy) and spring back to normal. */
@@ -102,7 +125,10 @@ export class Glyph extends Player {
 
   override refillDash(): boolean {
     const refilled = this.meter.refill();
-    if (refilled) this.flash(0x5cf2ff);
+    if (refilled) {
+      this.flash(0x5cf2ff);
+      this.pulseRing(0x5cf2ff, 22);
+    }
     return refilled;
   }
 
@@ -130,7 +156,24 @@ export class Glyph extends Player {
     this.squashTween?.stop();
     this.setScale(1.25, 0.8);
     sfx.play('dash');
+    this.pulseRing(0x5cf2ff, 26);
     this.emit('dash', dir);
+  }
+
+  private pulseRing(color: number, radius: number): void {
+    const ring = this.scene.add
+      .circle(this.x, this.y, 8, color, 0.12)
+      .setStrokeStyle(2, color, 0.9)
+      .setDepth(DEPTH.effects)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: radius / 8,
+      alpha: 0,
+      duration: 220,
+      ease: 'Quad.easeOut',
+      onComplete: () => ring.destroy(),
+    });
   }
 
   private endDash(): void {

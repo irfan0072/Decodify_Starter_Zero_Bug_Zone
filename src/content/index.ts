@@ -5,6 +5,7 @@ import { Secret } from '@/entities/Secret';
 import { CorruptionWave } from '@/entities/CorruptionWave';
 import { Firewall } from '@/entities/Firewall';
 import { Drone } from '@/entities/enemies/Drone';
+import { Hopper } from '@/entities/enemies/Hopper';
 import { gameState } from '@/systems/GameState';
 import { waveStartX } from '@/systems/hazardLogic';
 import { DashCrystal } from '@/entities/DashCrystal';
@@ -71,6 +72,8 @@ registerEntity('enemy.drone', (scene, spec) => {
     boltSpeed: num(spec.boltSpeed, 250),
   });
 });
+
+registerEntity('enemy.hopper', (scene, spec) => new Hopper(scene, spec.x, spec.y));
 
 registerEntity('hazard.firewall', (scene, spec) => {
   return new Firewall(scene, spec.x, spec.y, {
