@@ -1,252 +1,171 @@
+<div align="center">
+
 # Decodify: Signal Lost
 
-**Decodify** is a neon cyber platformer built with Phaser 3 + TypeScript for the **Decode December Online Preliminary Hackathon**.
+**A neon cyber-platformer built with Phaser 3, TypeScript, and Vite for the Decode December Online Preliminary Hackathon**
 
-The Signal Network has gone dark. You are **GLYPH**, a small maintenance program, and you must restore six sectors one relay at a time. You dash across corrupted gaps, flip encrypted blocks between phases, dodge sentry drones and firewalls, and outrun the Corruption Wave. At the root of the network the **CORRUPTOR** waits: a three-phase boss fight. After that, a **Daily Run** room is rebuilt every day, by a seeded generator or by an AI level designer.
+[![Stack](https://img.shields.io/badge/Stack-Phaser%203%20%7C%20TypeScript%20%7C%20Vite-00e5ff?style=for-the-badge)](#)
+[![Levels](https://img.shields.io/badge/Sectors-6%20Campaign%20%2B%20Daily%20Glitch%20Room-ff3d8b?style=for-the-badge)](#levels)
+[![Tests](https://img.shields.io/badge/Tests-143%20Unit%20%2B%2016%20E2E-00e676?style=for-the-badge)](#tests)
+[![Offline Ready](https://img.shields.io/badge/AI%20Track-Offline--First%20Fallback-a855f7?style=for-the-badge)](#ai-features-optional-bonus-and-offline-behaviour)
 
-## What makes this entry different
+*The Signal Network has gone dark. You are **GLYPH**, a maintenance program tasked with restoring six sectors one relay at a time—dashing across corrupted gaps, flipping encrypted phase blocks, outrunning the Corruption Wave, and confronting the three-phase **CORRUPTOR** boss.*
 
-- **ECHO: race your best self.** Every clear records your run. Next time, a translucent ghost of your best run plays beside you, and every relay shows your split (`ECHO −1.20s`). This is speedrun tooling inside the game itself.
-- **A real finale.** Sector 1-6 is a boss fight against the CORRUPTOR. It has telegraphed pillar, sweep, volley and summon attacks, three phases, phase checkpoints, an epilogue and credits. Its rules are a unit-tested state machine.
-- **Reasons to come back.** There are 12 Decode Badges and 6 unlockable skins. A Daily Run has a streak and a top-5 board for the day.
-- **Playable by everyone.** Assist Mode offers 60–80% speed, infinite dash and invincibility. An assisted run is clearly marked, and it never sets records, echoes or skill badges.
-- **AI that helps but is never required.** There are three AI features: ORACLE death hints, the AI Glitch Room designer, and GL1TCH, an NPC whose lines react to your run and who gives a debrief after each one. Each has a deterministic offline fallback, tested in unit and browser tests.
+</div>
+
+---
+
+## Quick Start
 
 ```bash
 npm install
-npm run dev      # open the printed URL, press Enter twice
-npm run check    # identity, secret scan, level validation + lint, typecheck, unit tests, build
+npm run dev      # Open the printed Vite URL, click canvas if needed, press Enter twice
+npm run check    # Runs identity check, secret scan, level validate + lint, typecheck, unit tests & build
 ```
 
-Node 22.12+ is recommended. Everything works offline: no API key is needed to play, and none is in this repository.
+> **Requirements:** Node.js `22.12+ LTS` recommended. Everything runs **100% offline**—no API key is required to play, and none is committed to this repository.
+
+---
+
+## Judge Quick-Test Guide
+
+On **Level Select**, press **`U`** to unlock every sector immediately, then press **`1`–`7`** to jump directly into any stage (`6` = CORRUPTOR Boss, `7` = Daily Run / Glitch Room).
+
+| What to Try | How to Test |
+| :--- | :--- |
+| **ECHO Ghost Racing** | Clear any sector, then press **`R`** on the Result screen to race your recorded best-run ghost with live relay splits (`ECHO −1.20s`). |
+| **CORRUPTOR Boss (`1-6`)** | Watch telegraphed **Pillars**, **Sweep**, **Volley**, and **Summon** attacks across 3 phases; strike the cyan-exposed core. |
+| **Assist Mode (`O`)** | Press **`O`** (Title, Level Select, or Pause) to toggle 60–80% speed, infinite dash, or invincibility. Assisted runs are clearly marked and never set skill records. |
+| **Archive (`B`)** | Press **`B`** (Title or Level Select) to inspect 12 Decode Badges, 6 unlockable skins, and the Daily Run streak & top-5 board. |
+| **AI & Offline Fallback (`G`)** | Press **`G`** on Level Select to generate a new Glitch Room (`G-1`). Works deterministically offline with zero network calls when `.env.local` is absent. |
+
+---
+
+## What Makes This Entry Stand Out
+
+- **ECHO — Race Your Best Self:** Every clear records your run (`int16` packed base64 samples every 50 ms). Retrying replays a translucent ghost beside you with split deltas at every relay.
+- **3-Phase Boss Finale (`1-6`):** Sector 1-6 culminates in a battle against **CORRUPTOR** with telegraphed attacks, phase checkpoints, life refills on phase breaks, an epilogue, and credits—backed by a pure, unit-tested state machine.
+- **Progression & Replayability:** 12 Decode Badges, 6 unlockable skins, S/A/B/C rank grading, and a **Daily Run** (`G-1`) with streak tracking and a daily top-5 leaderboard.
+- **Accessibility First:** Built-in **Assist Mode** (`O`), remappable/multi-key bindings, and automatic touch controls on coarse-pointer devices.
+- **Offline-First AI Track:** Three distinct AI integrations (**ORACLE** death hints, **AI Glitch Room** designer, and **GL1TCH** reactive NPC dialogue & debrief), each backed by deterministic offline fallbacks tested in both unit and E2E suites.
 
 ---
 
 ## Controls
 
-| Action                                | Keys                                         |
-| :------------------------------------ | :------------------------------------------- |
-| Move                                  | `A` / `D` or `←` / `→`                       |
-| Jump (hold for a higher jump)         | `Space`, `W`, `Z` or `↑`                     |
-| **Data Dash**                         | `Shift`, `X` or `K`                          |
-| Pause                                 | `Esc` or `P` (or the on-screen pause button) |
-| Restart level                         | `R`                                          |
-| Mute music and sound                  | `M` (the setting is saved)                   |
-| Level select: quick play              | `1`–`9`                                      |
-| Level select: **unlock all (judges)** | `U`                                          |
-| Level select: new Glitch Room         | `G`                                          |
-| Level select: today's Daily Run again | `D`                                          |
-| Settings and **Assist Mode**          | `O` (title, level select, pause)             |
-| **Archive**: badges, skins, daily     | `B` (title, level select)                    |
-| Live tuning panel                     | `~`                                          |
-| Erase saved progress                  | `R` twice on the title screen                |
-
-Touch devices get on-screen buttons for left, right, jump and dash. The pause menu also lists every control.
-
----
-
-## Original mechanics
-
-| Mechanic                   | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Where                                                       |
-| :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| **Data Dash**              | A fast horizontal burst (600 px/s for 150 ms) with afterimages. You get one dash per jump, and landing recharges it. The 100 ms input buffer means a slightly early press still counts.                                                                                                                                                                                                                                                                                                                                                   | `src/entities/Glyph.ts`, `src/systems/DashMeter.ts`         |
-| **Dash Glyph**             | A floating crystal that refills the dash in mid-air and respawns after 2.4 s. Chain them to cross gaps that one dash cannot.                                                                                                                                                                                                                                                                                                                                                                                                              | `src/entities/DashCrystal.ts`                               |
-| **Cipher Blocks**          | Two block families, A (cyan ▲) and B (magenta ●). **Every jump flips which family is solid.** The HUD shows the current phase. **Safety rule:** a block never turns solid inside the hero. It waits as a flickering ghost until the hero steps out, so a flip can never trap or crush you.                                                                                                                                                                                                                                                | `src/systems/CipherPhase.ts`, `src/systems/CipherBlocks.ts` |
-| **Relay checkpoints**      | Beacons that light up and save your progress. On death you respawn at the last relay. Shards and score collected after that relay roll back, so you cannot farm points by dying.                                                                                                                                                                                                                                                                                                                                                          | `src/entities/Checkpoint.ts`, `src/systems/GameState.ts`    |
-| **Sentry Drone**           | Hovers and aims a red line at you that follows your position. For its last 0.25 s the line stops moving and turns white, then the drone fires. Step aside at that moment and the shot misses. The drone can be stomped, and its bolts break on walls.                                                                                                                                                                                                                                                                                     | `src/entities/enemies/Drone.ts`, `src/entities/Bolt.ts`     |
-| **Firewall gates**         | Timed laser beams. A gate always flickers for 0.55 s before it burns, never switching on without warning. Gates can fire in sequence (`offset`), and the hitbox is slightly smaller than the beam you see, so near misses are forgiven.                                                                                                                                                                                                                                                                                                   | `src/entities/Firewall.ts`                                  |
-| **Corruption Wave**        | A wall of static that chases you through 1-5 and speeds up over time. After a respawn it restarts a fixed distance behind the checkpoint, so the chase is always winnable.                                                                                                                                                                                                                                                                                                                                                                | `src/entities/CorruptionWave.ts`                            |
-| **CORRUPTOR (boss)**       | A core with a shield. It cycles through telegraphed attacks. **Pillars**: three columns of red light widen, then strike, so step into a dark lane. **Sweep**: a low band fills up, then fires, so jump it or stand on a ledge. **Volley**: a fan of bolts. **Summon**: two bugs crawl in. After each cycle the core drops and glows cyan. Jump, stomp or dash into it. There are 6 hits and 3 phases, and each phase is faster and adds an attack. A respawn restarts at the phase you reached, and each phase break gives back one life. | `src/systems/bossLogic.ts`, `src/entities/Boss.ts`          |
-| **ECHO ghost**             | Records the hero every 50 ms of level time (pauses excluded, so it stays in sync across respawns). Samples are packed as int16 and stored as base64, about 7 KB per minute. The best run per level replays as a ghost, with split deltas at each relay.                                                                                                                                                                                                                                                                                   | `src/systems/GhostRecorder.ts`, `src/entities/Echo.ts`      |
-| **Lost packets (secrets)** | One hidden trigger per level, given away only by a faint `?` flicker. Each is worth +250 points and counts towards your rank.                                                                                                                                                                                                                                                                                                                                                                                                             | `src/entities/Secret.ts`                                    |
-
-The timing rules for drones, firewalls and the wave are kept in a pure module (`src/systems/hazardLogic.ts`) with unit tests. For example, a test proves that a firewall never switches on without its warning first.
+| Action | Keys |
+| :--- | :--- |
+| **Move** | `A` / `D` or `←` / `→` |
+| **Jump** *(hold for higher)* | `Space`, `W`, `Z` or `↑` |
+| **Data Dash** | `Shift`, `X` or `K` |
+| **Pause** | `Esc` or `P` *(or on-screen `\|\|` button)* |
+| **Restart Level** | `R` |
+| **Mute Audio** | `M` *(persisted)* |
+| **Settings & Assist Mode** | `O` *(Title, Level Select, Pause)* |
+| **Archive (Badges / Skins / Daily)** | `B` *(Title, Level Select)* |
+| **Level Select — Quick Play** | `1`–`9` |
+| **Level Select — Judge Unlock All** | `U` |
+| **Level Select — New Glitch Room / Daily** | `G` (random practice) · `D` (today's Daily Run) |
+| **Live Physics Tuning Panel** | `~` |
+| **Erase Saved Progress** | `R` twice on the Title screen |
 
 ---
 
 ## Levels
 
-| #   | Name              | Theme           | What it teaches                                                                                                                                                                                                                              |
-| :-- | :---------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1-1 | **Boot Sequence** | blue grid       | Move, jump, shards, a first walker and spikes, a checkpoint and a real pit. A spring route leads to the secret.                                                                                                                              |
-| 1-2 | **Packet Loss**   | violet relay    | Introduces the **Data Dash** with a safe trench to practise on. Then a moving platform over a pit, a high route with a Dash Glyph, and the first slowed-down drone.                                                                          |
-| 1-3 | **Cipher Vault**  | amber vault     | **Cipher Blocks**: a bridge across a trench, alternating A/B stairs, a spring launch from a pedestal, a glyph gap, and A/B/A blocks over a spike pit.                                                                                        |
-| 1-4 | **Sentry Array**  | magenta corrupt | **Drones and firewalls**: a timed vertical gate, a laser ceiling above a walker, a dash gap that needs the glyph, and two gates firing in sequence.                                                                                          |
-| 1-5 | **Core Escape**   | green core      | **Corruption Wave** chase across 160 tiles: pits, gates, a drone, a spring route over spikes, three gates in sequence and a moving-platform shortcut.                                                                                        |
-| 1-6 | **Root Kernel**   | magenta corrupt | **Boss: the CORRUPTOR.** A short approach, then a sealed arena with three ledges. Lives refill on entry, and the exit opens only when the core falls. The epilogue and credits follow.                                                       |
-| G-1 | **Glitch Room**   | varies          | The **Daily Run**: built from today's date as the seed, or designed by an AI. Clearing it extends your streak and adds your time to today's top 5. `G` makes a random practice room, which does not count, and `D` brings today's room back. |
+| Sector | Name | Theme | Highlights & Mechanics |
+| :--- | :--- | :--- | :--- |
+| **1-1** | **Boot Sequence** | Blue Grid | Movement, shards, first walker & spikes, relay checkpoint, pit, and spring secret route. |
+| **1-2** | **Packet Loss** | Violet Relay | Introduces **Data Dash**, moving platform gap, high **Dash Glyph** route, and slowed-down drone. |
+| **1-3** | **Cipher Vault** | Amber Vault | **Cipher Blocks** (A/B phase flipping on jump), alternating stairs, spring pedestal, and spike pit. |
+| **1-4** | **Sentry Array** | Magenta Corrupt | **Sentry Drones** (aimed laser + bolt) & timed **Firewall** gates firing in sequence. |
+| **1-5** | **Core Escape** | Green Core | 160-tile **Corruption Wave** chase through pits, gates, drones, and moving-platform shortcuts. |
+| **1-6** | **Root Kernel** | Magenta Corrupt | **CORRUPTOR Boss** arena with 3 ledges, phase checkpoints, exit unlock on defeat, epilogue & credits. |
+| **G-1** | **Glitch Room** | Dynamic | **Daily Run** (date-seeded or AI-designed). `G` generates a practice room; `D` restores today's Daily Run. |
 
-Every sector opens with a typed line of story, so the six sectors tell one story. Every level has checkpoints, a secret and a shard total. **Clearing a level unlocks the next one.** On the result screen you get a rank:
-
-- **S, A, B or C**, scored on time against par, shards collected, deaths and secrets found.
-- Your best rank and fastest time are saved and shown on the level select card.
-
-### Every level is checked for fairness
-
-`npm run validate` checks each level's format and also runs a **reachability check** (`src/utils/levelLint.ts`). It uses a simple model of the hero's movement:
-
-- a jump reaches 3 tiles up, and a spring 7;
-- a jump plus dash covers 8 tiles across;
-- a Dash Glyph counts as a mid-air refill point;
-- a moving platform can be stood on anywhere along its path.
-
-The check fails if the start has no ground under it, a goal is floating, or the goal cannot be reached. It warns if a shard or checkpoint looks out of reach. I checked these limits against the real game by scripting jumps in a headless browser. The same check guards every generated Glitch Room.
+> **Fairness & Reachability Verification:** `npm run validate` runs both schema validation and a physics-calibrated reachability linter (`src/utils/levelLint.ts`) verifying jump heights (3 tiles), spring launches (7 tiles), jump+dash gaps (8 tiles), Dash Glyphs, and moving platforms across every level and generated Glitch Room.
 
 ---
 
-## AI features (optional bonus) and offline behaviour
+## Original Mechanics
 
-**Both AI features are complete without a model.** The game only contacts a model when `.env.local` sets `VITE_AI_BASE_URL` or `VITE_AI_API_KEY` (`aiEnabled()` in `src/ai/client.ts`). In the judges' default build, nothing is sent over the network. A browser test checks this by failing on any request outside the local server.
-
-### ORACLE: adaptive death hints (`src/ai/oracle.ts`)
-
-- **What it does.** After a respawn, ORACLE looks at your last 6 deaths. If you died twice in the same spot, or three times from the same cause, it shows a magenta `◈ ORACLE` hint written for that cause: spikes, falls, bugs, drones, firewalls or the wave. The hints rotate as the deaths pile up.
-- **Offline.** A rule-based engine picks the hint, the same way every time. It shows straight away.
-- **With AI.** The model is asked to reword the hint in character, using the client's `ask()` with a 4 s limit plus a backup timer.
-  - A reply is accepted only if it is one short plain line, with no tags or braces.
-  - A good reply replaces the toast as `ORACLE·AI` and is cached.
-  - A failed request is never retried in that session.
-  - A reply that arrives after a newer death is ignored.
-  - The game never waits for the model.
-
-### Glitch Room: AI level designer (`src/ai/glitchRoom.ts`)
-
-- **Offline.** A seeded generator (mulberry32) builds a room from tested pieces: flat ground with a walker, gap, spike row with a ledge, cipher steps, spring ledge, firewall, drone, dash-glyph gap, and moving platform.
-  - The seed is today's date, so the room changes daily.
-  - Each room must pass `validateLevel` and the reachability check.
-  - If a seed fails, the next seed is tried. A fixed "Safe Mode" room is the last resort.
-  - Unit tests run 200 seeds, and all of them are playable.
-- **With AI.** The model plays level designer. It returns only a **plan** as JSON: a name, an order of 4–8 piece names from a fixed list, the GL1TCH terminal's lines and a theme.
-  - The plan goes through a strict type check (`isRoomPlan`) and is built by the same generator.
-  - It must pass the same validation before it replaces the seeded room. **The model never writes map data.**
-  - A slow reply, bad JSON, an unknown piece or an unplayable result keeps the seeded room.
-  - The room is never swapped in while someone is playing it.
-
-Tested fallbacks, unit and browser: no gateway configured, gateway errors, a hanging gateway with fake timers, junk JSON, and replies that fail validation.
-
-### GL1TCH: reactive dialogue and run debrief (`src/ai/keeperTalk.ts`)
-
-- **What it does.** After a respawn, or when you race your echo, every terminal NPC starts with lines about **this** run: your deaths, your pace against your echo at the last relay, your shards and your secrets. The level's own story lines follow. On the result screen, GL1TCH gives a one-line debrief: a new record by −1.50s, a clean run, a rank S, or "read the telegraphs".
-- **Offline.** Rule-based templates choose the lines, and they show at once. Similar moments share a cache key, so the lines stay consistent.
-- **With AI.** The model rewrites the lines in GL1TCH's voice (`ask()`, 3.5 s limit plus a backup timer).
-  - A reply must be 1–3 short plain lines, with no markup or braces.
-  - It is cached per context.
-  - A failed context is not retried in that session.
-  - The NPC is updated only if it is still on screen in the same level.
-
-To try the AI path, copy `.env.example` to `.env.local`, set `VITE_AI_BASE_URL` (plus `VITE_AI_API_KEY` and `VITE_AI_MODEL` if needed) and `FREELLMAPI_URL`, then run `npm run dev`. See `docs/AI.md`. **Never commit `.env.local`.**
+| Mechanic | Behaviour | Source |
+| :--- | :--- | :--- |
+| **Data Dash** | 600 px/s horizontal burst (150 ms) with afterimages, 100 ms input buffer, and ground recharge. | `src/entities/Glyph.ts`, `src/systems/DashMeter.ts` |
+| **Dash Glyph** | Floating mid-air crystal that refills dash charges and respawns after 2.4 s. | `src/entities/DashCrystal.ts` |
+| **Cipher Blocks** | Families A (cyan ▲) and B (magenta ●) alternate solidity on every jump—never solidifying inside the player. | `src/systems/CipherPhase.ts`, `src/systems/CipherBlocks.ts` |
+| **Relay Checkpoints** | Saves respawn point and snapshots shards/score to prevent death-farming. | `src/entities/Checkpoint.ts`, `src/systems/GameState.ts` |
+| **Sentry Drone** | Tracks player with a red laser, locks white for 0.25 s before firing a wall-breakable bolt; stompable. | `src/entities/enemies/Drone.ts`, `src/entities/Bolt.ts` |
+| **Firewall Gates** | Sequenced laser beams with a mandatory 0.55 s flicker telegraph and forgiving hitboxes. | `src/entities/Firewall.ts` |
+| **Corruption Wave** | Accelerating static wall in `1-5` that resets a fair gap behind checkpoints on respawn. | `src/entities/CorruptionWave.ts` |
+| **CORRUPTOR (Boss)** | 3-phase, 6-hit boss cycling Pillars, Sweep, Volley, and Summon attacks before exposing its cyan core. | `src/systems/bossLogic.ts`, `src/entities/Boss.ts` |
+| **ECHO Ghost** | 50 ms position recorder (excluding pauses) that replays your personal best with live relay splits. | `src/systems/GhostRecorder.ts`, `src/entities/Echo.ts` |
+| **Lost Packets** | One hidden `?` flicker secret per sector worth +250 pts toward S/A/B/C rank. | `src/entities/Secret.ts` |
 
 ---
 
-## Polish
+## AI Features (Optional Bonus) and Offline Behaviour
 
-- **Feel:**
-  - coyote time and jump buffering, with a higher jump when you hold the button
-  - spring launches that cannot be cut short
-  - squash and stretch on jump, landing and dash
-  - hitstop on stomps and hits, screen shake, dust on hard landings
-  - bursts of particles for pickups, deaths and the goal
-- **Audio:** every sound effect is synthesised with Web Audio, with no files. **Every sector has its own music**, with a different tempo, key, bass line and hi-hat pattern. There is a calm menu theme and a 150 BPM boss track that starts when the CORRUPTOR wakes. Music starts only after your first key press, never throws errors, can be turned off in settings, and `M` mutes everything.
-- **Transitions:** glitch-bar wipes between level select, levels and results.
-- **Badges** slide in during play, and the result screen lists the new badges, the echo, new records and your Daily Run place.
-- **Screens:**
-  - a glitch-styled title
-  - a level intro banner
-  - a HUD showing shards this level out of the total, score, lives, a speedrun timer, deaths, dash charges and the cipher phase
-  - a pause menu with a controls list
-  - a result screen with stats, a stamped rank and your best entry
+All three AI features work **completely offline** with zero network requests when `.env.local` is not configured (`aiEnabled()` in `src/ai/client.ts`).
+
+| Feature | Offline Behaviour (Default) | With AI Gateway (`.env.local`) | Module |
+| :--- | :--- | :--- | :--- |
+| **ORACLE** | Rule engine detects repeated death causes/clusters and shows rotating `◈ ORACLE` hints immediately. | Rephrases hints in character via `ask()` (4 s timeout), caches valid replies (`ORACLE·AI`), never blocks gameplay. | `src/ai/oracle.ts` |
+| **Glitch Room** | Daily/incrementing `mulberry32` seeded generator builds rooms from tested chunks; verified over 200 seeds. | LLM outputs a JSON plan (`isRoomPlan`) of chunk names, theme & lines—validated by `validateLevel` + `levelLint`. | `src/ai/glitchRoom.ts` |
+| **GL1TCH NPC** | Rule-based templates react immediately to deaths, echo pace, shards, and secrets + post-run debrief. | Rewrites 1–3 plain lines in GL1TCH's voice (`ask()`, 3.5 s timeout) and caches per context; disables failed contexts. | `src/ai/keeperTalk.ts` |
+
+To test live AI locally, copy `.env.example` to `.env.local`, set `VITE_AI_BASE_URL=/llm/v1`, `VITE_AI_API_KEY`, `VITE_AI_MODEL`, and `FREELLMAPI_URL`, then restart `npm run dev` (see `docs/AI.md`). **Never commit `.env.local`.**
 
 ---
 
-## Starter bugs fixed
+## Polish, Audio & Tests
 
-| Bug                                                                                                                         | Fix                                                                                          |
-| :-------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| Arrow keys and Space did nothing in any menu, because `InputManager` cancelled them and Phaser ignores cancelled key events | Phaser's own key capture now stops page scrolling (`main.ts`). Covered by a regression test. |
-| Shards and score could be farmed by dying, and there were no checkpoints                                                    | Added relay checkpoints with progress snapshots that roll back on death                      |
-| The hero could walk off the left edge of the world into the void                                                            | World bounds now collide on the left and right                                               |
-| After `U`, quick play in level select used old locked cards                                                                 | The card list is reset in `create()`, because Phaser reuses scene instances                  |
-| A hit on the last life left a window where the hero survived                                                                | That hit is now a real death and leads to game over                                          |
-| A new toast could be faded out early by an older toast's timer                                                              | Each toast cancels the previous one's timer                                                  |
-| A spring launch could be cut short by releasing jump                                                                        | Spring launches always reach full height                                                     |
-| A level with several goals counted all of them                                                                              | Only the first goal counts                                                                   |
-| The level select overflowed with more levels                                                                                | Cards now wrap into rows of 6; Up/Down move by on-screen position between worlds             |
-| The result screen totals were wrong                                                                                         | Corrected, with timing and deaths added                                                      |
+- **Game Feel:** Coyote time, jump buffering, variable jump height, squash-and-stretch, hitstop, screen shake, dust/pickup/goal particles, and glitch-bar scene transitions.
+- **Procedural Audio:** 100% Web Audio API synthesised SFX and **per-sector dynamic music** (menu theme, sector tracks, and 150 BPM CORRUPTOR boss theme).
+- **Tests (`npm run check`):**
+  - **143 Unit Tests** across 20 Vitest files (`tests/unit/`): boss state machine, ECHO encoding, badges/skins/streaks, ORACLE/Glitch Room/GL1TCH offline & mocked-AI fallbacks, reachability lint, hazard timing, saves, and physics helpers.
+  - **16 E2E Tests** across Playwright specs (`tests/e2e/`): full CORRUPTOR fight, ECHO ghost racing, Assist Mode, Archive, Daily Run, offline zero-network verification, and zero console errors.
 
----
+<details>
+<summary><strong>Starter Bugs Fixed & Project Map</strong> (click to expand)</summary>
 
-## Tests
+### Starter Bugs Fixed
 
-- `npm test`: **140 unit tests** across 20 files (Vitest). They cover:
-  - the boss state machine: every strike is telegraphed first, hits count only while the core is open, phases change at the right HP, and a respawn restarts at the phase reached
-  - ECHO encoding, interpolation, splits and corrupt-data recovery
-  - badges (assist runs earn no skill badges), skins, and daily streaks across month and year ends
-  - settings sanitizing, and the offline and AI paths of GL1TCH (including a hanging gateway)
-  - run state and checkpoint rollback, save data
-  - dash meter, cipher phase, hazard timing
-  - level validation and the reachability check, ranks
-  - synth safety, themes and formatting
-  - ORACLE and Glitch Room with a mocked model
-- `npm run test:e2e`: **16 browser tests** (Playwright, in Chromium on the production build). They cover:
-  - the full CORRUPTOR fight: the exit refuses, the closed core cannot be hurt, six hits on six openings, and the exit opens
-  - ECHO saved after a clear and raced on retry, Assist Mode slowing the game clock, settings from pause, the archive, and Daily Run streak and board
-  - booting the game, and finishing a level to unlock the next
-  - checkpoint respawn without farming, and pause/restart/quit
-  - cipher flips and dash, drone telegraph and firewalls, and the wave
-  - secrets, ORACLE offline with no network calls, and the Glitch Room
-  - the menu-keys regression
+| Bug | Fix |
+| :--- | :--- |
+| Arrow keys and Space ignored in menus (`InputManager` cancelled events) | Phaser key capture prevents page scroll without cancelling menu events (`src/main.ts`) |
+| Shards/score farmable by dying; no checkpoints | Relay checkpoints with progress snapshot rollback on death |
+| Hero could walk off left/right world bounds into the void | World bounds collide on left and right |
+| Quick play in Level Select used stale locked cards after `U` | Card list resets in `create()` across scene restarts |
+| Hit on last life left a survival window | Last-life hit properly triggers death and Game Over |
+| New toast faded early by previous toast timer | Each toast cancels the prior timer |
+| Spring launch cut short by releasing jump | Spring launches always reach full height |
+| Multiple goals in a level counted repeatedly | Only the first goal triggers completion |
+| Level Select overflowed with more stages | Wraps cleanly into rows with Up/Down navigation |
+| Result screen totals & alignment off | Corrected totals, timing, deaths, and two-column alignment |
 
-  Each browser test also fails if the page logs any console error.
-
-- `npm run check`: the submission gate. It must exit 0, and it does.
-
----
-
-## Project map (new pieces)
+### Project Map
 
 ```text
-src/ai/oracle.ts            ORACLE hint engine (offline rules + optional AI rewording)
-src/ai/glitchRoom.ts        seeded room generator + optional AI plan
-src/entities/Glyph.ts       hero: Data Dash, trail, squash and stretch
-src/entities/…              Checkpoint, DashCrystal, Drone, Bolt, Firewall, CorruptionWave, Secret
-src/systems/…               DashMeter, CipherPhase, CipherBlocks, hazardLogic, rank, GameState
-src/utils/levelLint.ts      reachability check (used by validate and the Glitch Room)
-src/core/sfx.ts             Web Audio sound effects + music
-src/core/textures.ts        all procedural art
-src/core/background.ts      gradient sky, skyline, stars, scanlines
-src/levels/world1/1-1…1-6   the six sectors (1-6: boss arena)
-src/systems/bossLogic.ts    CORRUPTOR state machine (pure, tested)
-src/entities/Boss.ts        boss drawing, attacks and hit checks
-src/systems/GhostRecorder.ts ECHO recorder, playback, splits, store
-src/entities/Echo.ts        the ghost sprite
-src/systems/progression.ts  badges, skins, daily streak and board
-src/systems/settings.ts     settings and Assist Mode
-src/ai/keeperTalk.ts        GL1TCH reactive dialogue + debrief
-src/scenes/…                SettingsScene, ArchiveScene, EndingScene
-src/ui/transition.ts        glitch wipes
+src/ai/          client.ts, oracle.ts, glitchRoom.ts, keeperTalk.ts
+src/core/        textures.ts (procedural art), background.ts, sfx.ts (Web Audio synth)
+src/entities/    Glyph.ts, Boss.ts, Echo.ts, Checkpoint.ts, DashCrystal.ts,
+                 Firewall.ts, CorruptionWave.ts, Secret.ts, Bolt.ts, enemies/Drone.ts
+src/systems/     bossLogic.ts, GhostRecorder.ts, progression.ts, settings.ts,
+                 DashMeter.ts, CipherPhase.ts, CipherBlocks.ts, hazardLogic.ts, rank.ts, GameState.ts
+src/scenes/      BootScene, LevelSelectScene, GameScene, HudScene, PauseScene,
+                 ResultScene, SettingsScene, ArchiveScene, EndingScene
+src/levels/      world1/1-1.json … 1-6.json (see docs/LEVEL_FORMAT.md)
+src/utils/       levelLint.ts, validateLevel.ts, levelStats.ts, format.ts
 ```
 
-Level format reference: [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md).
+</details>
 
 ---
 
 ## Credits
 
-- **Engine:** [Phaser 3](https://phaser.io) (MIT). The tooling is Vite, TypeScript, Vitest and Playwright.
-- **Art:** every sprite, tile, background and effect is drawn in code on canvas at runtime (`src/core/textures.ts`, `src/core/background.ts`). No outside art is used.
-- **Audio:** every sound effect and the music are synthesised in code with the Web Audio API (`src/core/sfx.ts`). No outside audio files are used.
-- **Starter kit:** the Decodify starter from the Decode December hackathon organisers.
-- **Development:** built with help from an AI coding assistant (Claude). Every change was reviewed, tested and run through `npm run check`.
-
-## Note for judges
-
-On level select, press **`U`** to unlock every level, then `1`–`7` to jump straight into one: `6` is the boss and `7` is the Daily Run room, which is always there, even offline.
-
-Things worth a look:
-
-1. Clear any sector, then press `R` on the result screen and race your **echo**.
-2. In 1-6, watch how each attack is announced: the pillars widen and the sweep fills up before they fire.
-3. Press `O` and turn on Assist Mode. The HUD says so, and the result screen marks the run.
-4. Press `B` for the badges, skins and today's Daily Run board.
-
-All of it works with no network: there is no gateway in the default build.
+- **Engine & Tooling:** [Phaser 3](https://phaser.io) (MIT), TypeScript, Vite, Vitest, and Playwright.
+- **Visuals & Audio:** 100% procedurally generated at runtime via HTML5 Canvas (`src/core/textures.ts`, `src/core/background.ts`) and Web Audio API (`src/core/sfx.ts`)—no external art or audio files used.
+- **Starter Kit:** Decodify starter from the Decode December Hackathon organizers.
+- **Development:** Built with assistance from AI coding tools; every module was reviewed, tested, and verified via `npm run check`.
